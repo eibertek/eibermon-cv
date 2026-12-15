@@ -1,3 +1,5 @@
+import { Creature } from "./Creature";
+import { roam } from "@/game/world/creatures";
 import { Valley } from "./Valley";
 import { Terrain } from "./Terrain";
 import { boom } from "@/game/world/terrain";
@@ -15,6 +17,7 @@ function Controller({ p }: { p: Run }) {
   useFrame(({ camera, gl }, delta) => {
     const dt = Math.min(0.08, delta);
     move(p, dt);
+    roam(p, dt);
     if (walking !== p.moving) walk(p.moving);
     actor.current.position.set(p.x, p.y, p.z);
     actor.current.rotation.y = p.heading;
@@ -107,6 +110,9 @@ export default function World() {
           />
           <Controller p={p} />
           <Terrain p={p} />
+          {p.animals.map((a, i) => (
+            <Creature key={a.name} i={i} p={p} />
+          ))}
           <Valley p={p} low={low} />
         </Canvas>
       </div>

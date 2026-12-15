@@ -1,7 +1,9 @@
+import { spawn } from "./creatures";
 import { height, blocked } from "./terrain";
 import { dampAngle } from "../math";
 export function createRun() {
   return {
+    animals: spawn(),
     x: 0,
     z: 26,
     y: height(0, 26),

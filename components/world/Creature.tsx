@@ -1,0 +1,79 @@
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Group } from "three";
+import type { Run } from "@/game/world/movement";
+import { height } from "@/game/world/terrain";
+export function Creature({ p, i }: { p: Run; i: number }) {
+  const ref = useRef<Group>(null!),
+    a = p.animals[i];
+  useFrame(() => {
+    const bob = Math.sin(p.time * (a.awake ? 5 : 2) + i);
+    ref.current.position.set(
+      a.x,
+      height(a.x, a.z) +
+        (i === 0 ? 0.92 : 0.61) +
+        bob * (i === 0 ? 0.13 : 0.045),
+      a.z,
+    );
+    ref.current.rotation.set(a.awake ? -0.12 : 0, a.angle, bob * 0.1);
+  });
+  return (
+    <group ref={ref}>
+      <mesh scale={[0.53, i === 1 ? 0.39 : 0.64, 0.46]}>
+        <icosahedronGeometry args={[1, i === 2 ? 0 : 2]} />
+        <meshToonMaterial color={a.color} />
+      </mesh>
+      <mesh position={[0, 0, 0.34]} scale={[0.415, 0.282, 0.205]}>
+        <sphereGeometry args={[1, 14, 9]} />
+        <meshToonMaterial color="#26334b" />
+      </mesh>
+      {[-1, 1].map((k) => (
+        <group key={k}>
+          <mesh
+            position={[k * 0.158, 0.03, 0.532]}
+            scale={[0.054, 0.092, 0.04]}
+          >
+            <sphereGeometry args={[1, 10, 6]} />
+            <meshBasicMaterial color="#fffaca" />
+          </mesh>
+          {i === 0 ? (
+            <group rotation-z={k * 0.74}>
+              <mesh position-y={0.71} scale={[0.12, 0.42, 0.16]}>
+                <octahedronGeometry />
+                <meshToonMaterial color="#ffd27e" />
+              </mesh>
+              <mesh position-y={-0.85}>
+                <sphereGeometry args={[0.087]} />
+                <meshBasicMaterial color="#ffe88a" />
+              </mesh>
+            </group>
+          ) : i === 1 ? (
+            <group>
+              <mesh position={[k * 0.28, -0.34, 0]}>
+                <cylinderGeometry args={[0.11, 0.06, 0.55, 6]} />
+                <meshToonMaterial color="#844737" />
+              </mesh>
+              <mesh
+                position-y={0.29}
+                position-x={k * 0.24}
+                scale={[0.49, 0.25, 0.57]}
+              >
+                <dodecahedronGeometry />
+                <meshToonMaterial color="#acc958" />
+              </mesh>
+            </group>
+          ) : (
+            <mesh
+              position={[k * 0.52, 0.16, 0]}
+              rotation-z={-k * 0.42}
+              scale={[0.24, 0.73, 0.34]}
+            >
+              <octahedronGeometry />
+              <meshToonMaterial color="#ea8c76" />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </group>
+  );
+}

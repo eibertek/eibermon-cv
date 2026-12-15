@@ -179,3 +179,23 @@
     display: none;
   }
 }
+.valley .ambience {
+  position: absolute;
+  top: 14px;
+  right: 166px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 42px;
+  height: 42px;
+}
+.valley .ambience[aria-pressed="true"] {
+  color: #30374d;
+  background: #c5f3e1;
+}
+@media (max-width: 400px) {
+  .valley .ambience {
+    top: 62px;
+    right: 14px;
+  }
+}

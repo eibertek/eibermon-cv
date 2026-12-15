@@ -1,3 +1,4 @@
+import { signals } from "./traffic";
 import { cv } from "../../data/cv";
 // Metres, +Z south. Lots face the plaza. Job indices follow cv.jobs.
 export const offices = [
@@ -86,6 +87,7 @@ for (const i of [-1, 1])
     add(i * 3.27, j * 5.4, 0.8, 2.65, 1.04);
     add(i * 3.55, j * 7.4, 0.38, 0.38, 4.48);
   }
+for (const { x, z } of signals) add(x, z, 0.2, 0.2, 3.65);
 if (host) add(host.x, host.z, 0.57, 0.47, 1.8);
 add(-5.9, -2, 4, 2.8, 3.1);
 for (const x of [5.9, 10]) add(x, -1, 3.3, 1.65, 1.3);

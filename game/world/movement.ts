@@ -1,3 +1,4 @@
+import { createTraffic, advanceTraffic } from "./traffic";
 import { encounter } from "./combat";
 import { spawn } from "./creatures";
 import { height, blocked } from "./terrain";
@@ -5,6 +6,7 @@ import { dampAngle } from "../math";
 export function createRun() {
   return {
     fixed: false,
+    cars: createTraffic(),
     animals: spawn(),
     fight: encounter(),
     caught: [] as number[],
@@ -28,6 +30,7 @@ export function createRun() {
 export type Run = ReturnType<typeof createRun>;
 export function move(p: Run, dt: number) {
   p.time += dt;
+  advanceTraffic(p.cars, p.time, dt, p.x, p.z);
   const key = (s: string) => Number(p.keys.has(s));
   const u = key("KeyD") - key("KeyA") + p.joyX,
     v = key("KeyW") - key("KeyS") + p.joyY;

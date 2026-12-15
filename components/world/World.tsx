@@ -1,3 +1,5 @@
+import { Ambience } from "./Ambience";
+import { StreetLife } from "./StreetLife";
 import { Actions, Pulse, Guide } from "./Encounter";
 import { tickFight, dodge, interact } from "@/game/world/combat";
 import { useJournal } from "@/game/world/store";
@@ -76,6 +78,7 @@ export default function World() {
     const scene = params.has("test") ? params.get("scene") : null;
     if (
       scene === "plaza" ||
+      scene === "street" ||
       scene === "office" ||
       scene === "alley" ||
       scene === "roof"
@@ -83,6 +86,7 @@ export default function World() {
       run.fixed = true;
       const [x, z, yaw] = {
         plaza: [0, 12, 0],
+        street: [-20.35, -10.5, -0.48],
         office: [-43, -32.4, 0],
         alley: [-48, 0.82, -Math.PI / 2],
         roof: [41.7, -6, 0],
@@ -177,6 +181,7 @@ export default function World() {
           />
           <Controller p={p} />
           <Terrain p={p} low={low} />
+          <StreetLife p={p} low={low} />
           {host && (
             <group position={[host.x, 0, host.z]} rotation-y={-0.62}>
               <mesh rotation-x={-Math.PI / 2} position-y={0.015}>
@@ -199,6 +204,7 @@ export default function World() {
       </div>
       <Stick input={p} />
       <Actions p={p} />
+      <Ambience p={p} />
       <button
         style={{ position: "absolute", right: 14, top: 14 }}
         onClick={() => setLow(!low)}

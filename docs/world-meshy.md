@@ -1,4 +1,4 @@
-# Valle del Ocaso · Meshy
+# Plaza Jacarandá · Meshy
 
 Use each description with this common prompt. Export GLB with origin at body center, looking toward +Z. Replace the geometry inside Creature, keeping the movement group and eye line.
 

@@ -15,9 +15,9 @@ test.beforeEach(({ page }) => {
   });
 });
 test("fixed views and bilingual job", async ({ page }, info) => {
-  for (const scene of ["meadow", "village"]) {
+  for (const scene of ["plaza", "alley", "roof", "office"]) {
     await enter(page, scene);
-    if (scene === "village")
+    if (scene === "office")
       await expect(page.locator("article")).toContainText(cv.jobs[0].role.es);
     await page.screenshot({ path: info.outputPath(scene + ".png") });
   }
@@ -45,10 +45,13 @@ test("walk and turn together", async ({ page, isMobile }) => {
     await page.mouse.move(450, 320);
     await page.mouse.up();
   }
-  await expect.poll(async () => (await pose(page))[2]).toBeLessThan(25.9);
+  await expect.poll(async () => (await pose(page))[2]).toBeLessThan(11.9);
   await expect.poll(async () => (await pose(page))[3]).toBeGreaterThan(0.15);
 });
-test("dodge, resonate, reload, keep original save", async ({ page }, info) => {
+test("jump over pulses, resonate, reload, keep original save", async ({
+  page,
+  isMobile,
+}, info) => {
   await enter(page);
   await page.evaluate(() =>
     localStorage.setItem(
@@ -56,17 +59,21 @@ test("dodge, resonate, reload, keep original save", async ({ page }, info) => {
       '{"state":{"started":false},"version":0}',
     ),
   );
-  await page.locator("section button").click();
+  const action = page.locator("section button");
+  if (isMobile) await action.tap();
+  else await action.click();
   await expect(page.locator("[data-phase=fight]")).toBeVisible();
   await page.screenshot({ path: info.outputPath("pulse.png") });
   for (let i = 0; i < 2; i++) {
-    const cue = page.getByRole("button", { name: /¡Esquivá!/ });
+    const cue = page.getByRole("button", { name: /¡Saltá!/ });
     await cue.waitFor({ state: "visible", timeout: 35000 });
-    await page.keyboard.press("q");
+    if (isMobile) await action.tap();
+    else await page.keyboard.press("Space");
     await expect(cue).toHaveCount(0);
   }
   await expect(page.locator("[data-phase=bind]")).toBeVisible();
-  await page.keyboard.press("e");
+  if (isMobile) await action.tap();
+  else await page.keyboard.press("e");
   await expect(page.locator(".bonds")).toContainText("Lúmiri");
   await page.reload();
   await expect(page.locator(".bonds")).toContainText("Lúmiri");

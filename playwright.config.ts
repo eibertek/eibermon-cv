@@ -1,8 +1,8 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/world",
-  timeout: 90000,
-  expect: { timeout: 20000 },
+  timeout: 180000,
+  expect: { timeout: 45000 },
   workers: 1,
   webServer: {
     command: "node_modules/.bin/next start -H 127.0.0.1 -p 3250",

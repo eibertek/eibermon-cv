@@ -4,6 +4,7 @@ import { height, blocked } from "./terrain";
 import { dampAngle } from "../math";
 export function createRun() {
   return {
+    fixed: false,
     animals: spawn(),
     fight: encounter(),
     caught: [] as number[],

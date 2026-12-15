@@ -5,7 +5,7 @@ import { Creature } from "./Creature";
 import { roam } from "@/game/world/creatures";
 import { Valley } from "./Valley";
 import { Terrain } from "./Terrain";
-import { boom } from "@/game/world/terrain";
+import { boom, height } from "@/game/world/terrain";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { Group } from "three";
@@ -18,10 +18,14 @@ function Controller({ p }: { p: Run }) {
   const actor = useRef<Group>(null!);
   const [walking, walk] = useState(false);
   useFrame(({ camera, gl }, delta) => {
-    const dt = Math.min(0.08, delta);
-    move(p, dt);
-    roam(p, dt);
-    tickFight(p, dt);
+    const dt = p.fixed ? 0 : Math.min(0.18, delta);
+    // Bound each physics step even when a mobile frame stalls.
+    const steps = Math.max(1, Math.ceil(dt * 50));
+    for (let i = 0; i < steps; i++) {
+      move(p, dt / steps);
+      roam(p, dt / steps);
+      tickFight(p, dt / steps);
+    }
     if (useJournal.getState().caught !== p.caught)
       useJournal.setState({ caught: p.caught });
     if (walking !== p.moving) walk(p.moving);
@@ -40,9 +44,14 @@ function Controller({ p }: { p: Run }) {
       p.z + c * d + 0.42 * s,
     );
     camera.rotation.set(-p.pitch, -p.yaw, 0, "YXZ");
-    gl.domElement.dataset.pose = [p.x, p.y, p.z, p.yaw]
-      .map((n) => n.toFixed(2))
-      .join(",");
+    if (
+      location.search.includes("test") &&
+      (gl.domElement.dataset.pose ||
+        actor.current.getObjectByProperty("isSkinnedMesh", true))
+    )
+      gl.domElement.dataset.pose = [p.x, p.y, p.z, p.yaw]
+        .map((n) => n.toFixed(2))
+        .join(",");
   });
   return (
     <group ref={actor}>
@@ -56,10 +65,24 @@ function Controller({ p }: { p: Run }) {
 }
 export default function World() {
   const [low, setLow] = useState(() => matchMedia("(pointer:coarse)").matches);
-  const [p] = useState(() => ({
-    ...createRun(),
-    caught: useJournal.getState().caught,
-  }));
+  const [p] = useState(() => {
+    const run = createRun();
+    run.caught = useJournal.getState().caught;
+    const params = new URLSearchParams(location.search);
+    const scene = params.has("test") ? params.get("scene") : null;
+    if (scene === "meadow" || scene === "village") {
+      run.fixed = true;
+      if (scene === "village") {
+        run.x = -12;
+        run.z = 2.8;
+        run.y = height(run.x, run.z);
+      } else {
+        run.animals[0].x = 1.27;
+        run.animals[0].z = 23.7;
+      }
+    }
+    return run;
+  });
   const drag = useRef<number | null>(null);
   const prev = useRef({ x: 0, y: 0 });
   useEffect(() => {

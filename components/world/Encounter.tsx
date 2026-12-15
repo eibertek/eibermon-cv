@@ -1,3 +1,4 @@
+import { Discovery } from "./Discovery";
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState, useEffect } from "react";
 import { Mesh, MeshBasicMaterial } from "three";
@@ -52,6 +53,7 @@ export function Actions({ p }: { p: Run }) {
     ready = f.tired >= 2;
   return (
     <>
+      <Discovery p={p} />
       <header>
         <small>✦　{say("Valle del Ocaso", "Sunset Vale")}</small>
         <br />

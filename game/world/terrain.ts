@@ -21,6 +21,7 @@ export const houses = [
   [-26, 0],
   [-17, 8],
   [-31, 12],
+  [-32, -9],
 ];
 export const mill = [1, -23];
 export function random(seed: number) {
@@ -46,7 +47,7 @@ export const grove = Array.from({ length: 420 }, (_, i) => {
 );
 const blocks = [
   ...houses.map(([x, z]) => ({ x, z, r: 3.6, h: 7 })),
-  { x: 1, z: -23, r: 3, h: 12 },
+  { x: 1, z: -23, r: 4.65, h: 12 },
   ...grove.map(({ x, z, tree, size }) => ({
     x,
     z,

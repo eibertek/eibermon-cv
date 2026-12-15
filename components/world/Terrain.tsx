@@ -2,8 +2,13 @@ import { Sails } from "./Valley";
 import type { Run } from "@/game/world/movement";
 import { Color, Float32BufferAttribute, PlaneGeometry } from "three";
 import { height, path, houses, mill, grove } from "@/game/world/terrain";
+import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 export function Terrain({ p }: { p: Run }) {
+  const water = useMemo(() => ({ clock: { value: 0 } }), []);
+  useFrame(() => {
+    water.clock.value = p.time;
+  });
   const land = useMemo(() => {
     const g = new PlaneGeometry(150, 150, 200, 200).rotateX(-Math.PI / 2);
     const shade = [
@@ -55,8 +60,9 @@ export function Terrain({ p }: { p: Run }) {
       >
         <circleGeometry args={[1.1, 64]} />
         <shaderMaterial
+          uniforms={water}
           vertexShader={`varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-          fragmentShader={`varying vec2 v;void main(){float a=sin(v.y*195.+sin(v.x*21.)*2.)+sin(v.x*54.+v.y*38.);
+          fragmentShader={`uniform float clock; varying vec2 v;void main(){float a=sin(v.y*195.+sin(v.x*21.+clock*.8)*2.)+sin(v.x*54.+v.y*38.+clock);
  vec3 col=mix(vec3(.27,.72,.76),vec3(.61,.88,.82),length(v));gl_FragColor=vec4(mix(col,vec3(1.,.95,.78),smoothstep(1.77,1.95,a)),1.);}`}
         />
       </mesh>
@@ -67,6 +73,22 @@ export function Terrain({ p }: { p: Run }) {
           scale={i === houses.length ? 1.55 : 1}
         >
           {i === houses.length ? <Sails p={p} /> : null}
+          <mesh position={[1.43, 4.9, -0.64]}>
+            <boxGeometry args={[0.69, 2.32, 0.69]} />
+            <meshToonMaterial color="#985760" />
+          </mesh>
+          <mesh position={[0, 3.69, 0]}>
+            <cylinderGeometry args={[3.41, 3.4, 0.21, 8]} />
+            <meshToonMaterial color="#964c52" />
+          </mesh>
+          <mesh position={[0, 2.5, 2.9]} rotation-x={0.22}>
+            <boxGeometry args={[2.03, 0.16, 1.1]} />
+            <meshToonMaterial color="#ac604c" />
+          </mesh>
+          <mesh position={[0.42, 0.98, 3.04]}>
+            <sphereGeometry args={[0.09]} />
+            <meshBasicMaterial color="#ffe085" />
+          </mesh>
           <mesh position={[0, 0.96, 2.84]}>
             <boxGeometry args={[1.35, 2.48, 0.24]} />
             <meshToonMaterial color="#824959" />
@@ -89,7 +111,9 @@ export function Terrain({ p }: { p: Run }) {
           </mesh>
           <mesh position-y={5}>
             <coneGeometry args={[3.6, 3, 8]} />
-            <meshToonMaterial color="#ec806e" />
+            <meshToonMaterial
+              color={["#ed7561", "#da9172", "#78ac9d"][i % 3]}
+            />
           </mesh>
         </group>
       ))}

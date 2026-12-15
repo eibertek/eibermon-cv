@@ -14,7 +14,8 @@
     "assets:check:strict": "tsx scripts/check-assets.ts --strict",
     "assets:prompts": "tsx scripts/export-prompts.ts",
     "assets:optimize": "node scripts/optimize-models.mjs",
-    "assets:generate": "tsx scripts/generate-meshy.ts"
+    "assets:generate": "tsx scripts/generate-meshy.ts",
+    "test:world": "playwright test"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.0",

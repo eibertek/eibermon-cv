@@ -100,7 +100,7 @@ function Batch({
   far?: boolean;
 }) {
   const ref = useRef<InstancedMesh>(null!);
-  const last = useRef(Infinity);
+  const last = useRef({ x: Infinity, z: Infinity });
   const wind = useMemo(() => ({ value: 0 }), []);
   const blade = kind === "grass",
     sky = kind === "clouds" || kind === "mountains";
@@ -108,8 +108,8 @@ function Batch({
   useFrame(() => {
     wind.value = p.time;
     const mesh = ref.current;
-    if (Math.abs(last.current - p.time) < 0.32) return;
-    last.current = p.time;
+    if (Math.hypot(last.current.x - p.x, last.current.z - p.z) < 1.65) return;
+    last.current = { x: p.x, z: p.z };
     const obj = new Object3D(),
       color = new Color();
     let n = 0;

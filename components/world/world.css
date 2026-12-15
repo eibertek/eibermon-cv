@@ -100,3 +100,59 @@
     bottom: 14px;
   }
 }
+.valley article,
+.valley .bonds {
+  position: absolute;
+  top: 92px;
+  left: 16px;
+  pointer-events: none;
+  color: white;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.valley article,
+.valley .bonds div {
+  background: #292939dd;
+  border-radius: 18px;
+  padding: 9px 14px;
+  margin-bottom: 4px;
+}
+.valley article {
+  width: min(335px, 90vw);
+  white-space: normal;
+}
+.valley article p {
+  margin: 6px 0;
+}
+.valley article strong {
+  display: block;
+  font-size: 18px;
+}
+.valley article small {
+  color: #ffe4a3;
+}
+.valley .bonds div {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+@media (max-height: 500px) {
+  .valley article {
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 39vw;
+    font-size: 11px;
+  }
+  .valley .bonds {
+    display: none;
+  }
+}
+@media (max-width: 450px) {
+  .valley section {
+    bottom: 17%;
+  }
+  .valley .joystick {
+    height: 106px;
+    width: 106px;
+  }
+}

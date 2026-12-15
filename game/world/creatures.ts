@@ -35,6 +35,18 @@ export function roam(p: Run, dt: number) {
       dx = p.x - a.x,
       dz = p.z - a.z,
       d = Math.hypot(dx, dz);
+    if (p.caught.includes(i)) {
+      const offset = p.caught.indexOf(i) * 2.1 + 1.25 + p.yaw;
+      const t = 1 - Math.exp(-dt * 4);
+      a.x += (p.x + Math.sin(offset) * 1.5 - a.x) * t;
+      a.z += (p.z - Math.cos(offset) * 1.5 - a.z) * t;
+      a.angle = Math.atan2(dx, dz);
+      return;
+    }
+    if (p.fight.target === i) {
+      a.angle = Math.atan2(dx, dz);
+      return;
+    }
     a.awake = d < 8;
     const phase = p.time * 0.7 + i;
     let x = home.x + Math.sin(phase) * 1.8,

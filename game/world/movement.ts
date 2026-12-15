@@ -1,9 +1,13 @@
+import { encounter } from "./combat";
 import { spawn } from "./creatures";
 import { height, blocked } from "./terrain";
 import { dampAngle } from "../math";
 export function createRun() {
   return {
     animals: spawn(),
+    fight: encounter(),
+    caught: [] as number[],
+    boost: false,
     x: 0,
     z: 26,
     y: height(0, 26),
@@ -42,9 +46,15 @@ export function move(p: Run, dt: number) {
     if (!blocked(p.x + dx * speed, p.z, p.y)) p.x += dx * speed;
     if (!blocked(p.x, p.z + dz * speed, p.y)) p.z += dz * speed;
   }
+  if (grounded) p.boost = false;
   if (p.jump && grounded) p.vy = 7;
+  else if (p.jump && p.caught.includes(2) && !p.boost) {
+    p.vy = 6;
+    p.boost = true;
+  }
   p.jump = false;
   p.vy -= 18 * dt;
+  if (p.caught.includes(1)) p.vy = Math.max(-2.5, p.vy);
   const floor = height(p.x, p.z);
   p.y = grounded && p.vy < 0 ? floor : Math.max(floor, p.y + p.vy * dt);
   if (p.y === floor) p.vy = 0;

@@ -1,3 +1,6 @@
+import { Actions, Pulse, Guide } from "./Encounter";
+import { tickFight, dodge, interact } from "@/game/world/combat";
+import { useJournal } from "@/game/world/store";
 import { Creature } from "./Creature";
 import { roam } from "@/game/world/creatures";
 import { Valley } from "./Valley";
@@ -18,6 +21,9 @@ function Controller({ p }: { p: Run }) {
     const dt = Math.min(0.08, delta);
     move(p, dt);
     roam(p, dt);
+    tickFight(p, dt);
+    if (useJournal.getState().caught !== p.caught)
+      useJournal.setState({ caught: p.caught });
     if (walking !== p.moving) walk(p.moving);
     actor.current.position.set(p.x, p.y, p.z);
     actor.current.rotation.y = p.heading;
@@ -50,11 +56,17 @@ function Controller({ p }: { p: Run }) {
 }
 export default function World() {
   const [low, setLow] = useState(() => matchMedia("(pointer:coarse)").matches);
-  const [p] = useState(createRun);
+  const [p] = useState(() => ({
+    ...createRun(),
+    caught: useJournal.getState().caught,
+  }));
   const drag = useRef<number | null>(null);
+  const prev = useRef({ x: 0, y: 0 });
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       p.keys.add(e.code);
+      if (!e.repeat && e.code === "KeyE") interact(p);
+      if (!e.repeat && e.code === "KeyQ") dodge(p);
       if (e.code === "Space" && !e.repeat) {
         p.jump = true;
         e.preventDefault();
@@ -81,6 +93,7 @@ export default function World() {
         onPointerDown={(e) => {
           if (drag.current === null) {
             drag.current = e.pointerId;
+            prev.current = { x: e.clientX, y: e.clientY };
             e.currentTarget.setPointerCapture(e.pointerId);
           }
         }}
@@ -89,11 +102,12 @@ export default function World() {
         }}
         onPointerMove={(e) => {
           if (e.pointerId === drag.current) {
-            p.yaw += e.movementX * 0.006;
+            p.yaw += (e.clientX - prev.current.x) * 0.006;
             p.pitch = Math.max(
               -0.24,
-              Math.min(1.1, p.pitch + e.movementY * 0.005),
+              Math.min(1.1, p.pitch + (e.clientY - prev.current.y) * 0.005),
             );
+            prev.current = { x: e.clientX, y: e.clientY };
           }
         }}
       >
@@ -110,6 +124,8 @@ export default function World() {
           />
           <Controller p={p} />
           <Terrain p={p} />
+          <Pulse p={p} />
+          <Guide p={p} />
           {p.animals.map((a, i) => (
             <Creature key={a.name} i={i} p={p} />
           ))}
@@ -117,6 +133,7 @@ export default function World() {
         </Canvas>
       </div>
       <Stick input={p} />
+      <Actions p={p} />
       <button
         style={{ position: "absolute", right: 14, top: 14 }}
         onClick={() => setLow(!low)}

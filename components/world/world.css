@@ -25,3 +25,78 @@
   width: 62px;
   height: 62px;
 }
+.valley header,
+.valley section div,
+.valley aside {
+  background: #292939ce;
+  box-shadow: 0 5px 22px #41304420;
+  padding: 10px 17px;
+  border-radius: 18px;
+  pointer-events: none;
+}
+.valley header,
+.valley section,
+.valley aside,
+.valley .lang {
+  position: absolute;
+}
+.valley header {
+  left: 15px;
+  top: 14px;
+  line-height: 1.5;
+}
+.valley header small {
+  color: #ffe6af;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  font-size: 10px;
+}
+.valley .lang {
+  top: 14px;
+  right: 103px;
+}
+.valley section,
+.valley aside {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+}
+.valley section {
+  bottom: 64px;
+  display: grid;
+  gap: 6px;
+}
+.valley section div {
+  font-weight: 400;
+  font-size: 13px;
+}
+.valley section button {
+  color: #382f42;
+  background: #ffe4a3;
+  padding: 13px 20px;
+  box-shadow: 0 3px #b6745f;
+}
+.valley section button:disabled {
+  background: #c5e9d8;
+}
+.valley aside {
+  bottom: 12px;
+  font-size: 12px;
+}
+@media (pointer: coarse), (max-width: 660px) {
+  .valley aside {
+    display: none;
+  }
+  .valley section {
+    bottom: 155px;
+  }
+  .valley header {
+    padding: 8px 12px;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .valley section {
+    bottom: 14px;
+  }
+}

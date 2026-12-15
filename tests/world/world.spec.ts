@@ -64,10 +64,25 @@ test("jump over pulses, resonate, reload, keep original save", async ({
   else await action.click();
   await expect(page.locator("[data-phase=fight]")).toBeVisible();
   await page.screenshot({ path: info.outputPath("pulse.png") });
+  // Resolve the fixed jump control before the cue. Waiting for the
+  // changing countdown label to settle costs frames on software WebGL.
+  const jump = isMobile ? await page.locator(".jump").boundingBox() : null;
+  if (isMobile) expect(jump).toBeTruthy();
   for (let i = 0; i < 2; i++) {
     const cue = page.getByRole("button", { name: /¡Saltá!/ });
-    await cue.waitFor({ state: "visible", timeout: 35000 });
-    if (isMobile) await action.tap();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector("section button")
+          ?.textContent?.includes("¡Saltá!"),
+      null,
+      { polling: 16, timeout: 35000 },
+    );
+    if (jump)
+      await page.touchscreen.tap(
+        jump.x + jump.width / 2,
+        jump.y + jump.height / 2,
+      );
     else await page.keyboard.press("Space");
     await expect(cue).toHaveCount(0);
   }

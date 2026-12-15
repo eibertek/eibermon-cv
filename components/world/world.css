@@ -103,7 +103,7 @@
 .valley article,
 .valley .bonds {
   position: absolute;
-  top: 92px;
+  top: 106px;
   left: 16px;
   pointer-events: none;
   color: white;
@@ -148,9 +148,6 @@
   }
 }
 @media (max-width: 450px) {
-  .valley section {
-    bottom: 17%;
-  }
   .valley .joystick {
     height: 106px;
     width: 106px;
@@ -160,12 +157,25 @@
   color: #c5f3e1;
   font-size: 12px;
 }
-.valley article,
-.valley .bonds {
-  top: 106px;
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .valley section {
+    transform: none;
+    right: 16px;
+    left: auto;
+    bottom: 99px;
+    min-width: 139px;
+  }
+  .valley section button {
+    padding: 13px 14px;
+  }
+  .valley section div {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
 }
-@media (max-height: 500px) {
-  .valley article {
-    top: 7px;
+@media (pointer: coarse) {
+  .valley .key-hint {
+    display: none;
   }
 }

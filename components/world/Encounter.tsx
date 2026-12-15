@@ -1,42 +1,80 @@
 import { Discovery } from "./Discovery";
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState, useEffect } from "react";
-import { Mesh, MeshBasicMaterial } from "three";
+import { Group, Mesh, MeshBasicMaterial } from "three";
 import type { Run } from "@/game/world/movement";
 import { height, tower } from "@/game/world/terrain";
-import { dodge, nearby, interact } from "@/game/world/combat";
+import { warning, dodge, nearby, interact } from "@/game/world/combat";
 import { useJournal } from "@/game/world/store";
 import { t } from "@/data/i18n";
 export function Pulse({ p }: { p: Run }) {
   const ring = useRef<Mesh>(null!),
-    mat = useRef<MeshBasicMaterial>(null!);
+    roots = useRef<Group>(null!),
+    lane = useRef<Mesh>(null!);
+  const mat = useRef<MeshBasicMaterial>(null!);
   useFrame(() => {
     const f = p.fight,
       m = ring.current;
-    m.visible = f.target >= 0;
-    if (!m.visible) return;
-    const bind = f.tired >= 2,
-      a = bind ? p.animals[f.target] : f;
-    m.position.set(a.x, height(a.x, a.z) + 0.21, a.z);
-    m.scale.setScalar(
-      bind
-        ? 0.9 + 0.14 * Math.sin(p.time * 6)
-        : 0.25 + Math.min(1.2, f.seconds * 0.88),
-    );
-    mat.current.color.set(
-      bind ? "#fff590" : f.dodge > 0 ? "#54ffde" : "#ff475a",
-    );
+    const bind = f.tired >= 2;
+    roots.current.visible = f.target === 1 && !bind;
+    lane.current.visible = f.target === 2 && !bind;
+    m.visible = f.target === 0 || bind;
+    if (f.target < 0) return;
+    const a = p.animals[f.target],
+      dx = p.x - a.x,
+      dz = p.z - a.z,
+      d = Math.hypot(dx, dz);
+    const close = 1 - Math.min(1, f.seconds / 1.65);
+    if (m.visible) {
+      m.position.set(a.x, height(a.x, a.z) + 0.21, a.z);
+      m.scale.setScalar(
+        bind ? 0.9 + 0.14 * Math.sin(p.time * 6) : 0.16 + close * d,
+      );
+      mat.current.color.set(
+        bind ? "#fff590" : f.seconds < warning[0] ? "#ff805e" : "#69fff0",
+      );
+    }
+    if (roots.current.visible) {
+      const r = f.snare > 0 ? 0.51 : f.dodge > 0 ? 1.9 : 1.85 - close * 1.4;
+      roots.current.position.set(p.x, height(p.x, p.z), p.z);
+      roots.current.scale.set(r, f.snare > 0 ? 1.4 : 0.2 + close, r);
+    }
+    if (lane.current.visible) {
+      lane.current.position.set(
+        (p.x + a.x) / 2,
+        height(a.x, a.z) + 0.03,
+        (p.z + a.z) / 2,
+      );
+      lane.current.rotation.y = Math.atan2(dx, dz);
+      lane.current.scale.set(0.4 + close, 0.03, d + 1);
+    }
   });
   return (
-    <mesh ref={ring} rotation-x={-Math.PI / 2}>
-      <ringGeometry args={[0.91, 1, 64]} />
-      <meshBasicMaterial
-        ref={mat}
-        transparent
-        opacity={0.87}
-        depthTest={false}
-      />
-    </mesh>
+    <>
+      <mesh ref={ring} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[0.94, 1, 64]} />
+        <meshBasicMaterial
+          ref={mat}
+          transparent
+          opacity={0.83}
+          depthTest={false}
+        />
+      </mesh>
+      <group ref={roots}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <group key={i} rotation-y={(i * Math.PI) / 5}>
+            <mesh position={[0, 0.43, 1]} rotation-x={-0.38}>
+              <coneGeometry args={[0.14, 1.21, 5]} />
+              <meshToonMaterial color={i % 2 ? "#88b955" : "#7c573e"} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+      <mesh ref={lane}>
+        <boxGeometry />
+        <meshBasicMaterial transparent opacity={0.55} color="#ff555f" />
+      </mesh>
+    </>
   );
 }
 export function Actions({ p }: { p: Run }) {
@@ -94,18 +132,32 @@ export function Actions({ p }: { p: Run }) {
           </div>
         ) : null}
         {battle && !ready ? (
-          <button onClick={() => dodge(p)} disabled={f.rest > 0}>
-            Q ·{" "}
+          <button
+            onClick={() => {
+              if (f.target === 0) p.jump = true;
+              else dodge(p);
+            }}
+            disabled={f.rest > 0}
+          >
+            <span className="key-hint">
+              {f.target === 0 ? say("Espacio", "Space") : "Q"} ·{" "}
+            </span>
             {f.dodge > 0
               ? say("A salvo", "Safe")
-              : f.seconds < 0.73
-                ? say("¡Esquivá!", "Dodge!")
-                : say("Esquivar", "Dodge")}
+              : f.seconds < warning[f.target]
+                ? f.target === 0
+                  ? say("¡Saltá!", "Jump!")
+                  : say("¡Esquivá!", "Dodge!")
+                : [
+                    say("Onda", "Wave"),
+                    say("Raíces", "Roots"),
+                    say("Embestida", "Charge"),
+                  ][f.target]}
             　{Math.max(0, f.seconds).toFixed(1)}s
           </button>
         ) : a ? (
           <button onClick={() => interact(p)}>
-            E ·{" "}
+            <span className="key-hint">E · </span>
             {ready
               ? say("¡Resonar!", "Resonate!")
               : say("Desafiar", "Challenge")}
@@ -128,10 +180,14 @@ export function Guide({ p }: { p: Run }) {
   const refs = useRef<Mesh[]>([]);
   useFrame(() => {
     if (!caught.includes(0)) return;
-    const a = p.animals.find((_, i) => !caught.includes(i)) ?? {
-      x: -10,
-      z: -33,
-    };
+    const next = p.animals.findIndex((_, i) => !caught.includes(i));
+    const a =
+      next === 2 && p.y < 7.5
+        ? { x: p.x < 31 ? 31 : 49, z: 0 }
+        : (p.animals[next] ?? {
+            x: -10,
+            z: -33,
+          });
     const d = Math.hypot(a.x - p.x, a.z - p.z);
     refs.current.forEach((m, i) => {
       const t = (i + 1 + (p.time % 1)) / Math.max(1, d);

@@ -54,6 +54,15 @@ export const planters = Array.from({ length: 10 }, (_, i) => ({
 }));
 type Box = { x: number; z: number; w: number; d: number; h: number };
 const obstacles: Box[] = [];
+// Allow walking beneath projecting balconies and shop awnings.
+const overhangs = lots.map((l) => ({
+  x: l.x,
+  z: l.z + l.dir * 8.2,
+  w: l.job < 0 ? 13 : Math.min(l.width, 8),
+  d: l.job < 0 ? 1.55 : 2.05,
+  bottom: l.job < 0 ? 2.2 : 2.98,
+  h: l.h,
+}));
 function add(x: number, z: number, w: number, d: number, h: number) {
   obstacles.push({ x, z, w, d, h });
 }
@@ -101,6 +110,11 @@ export function blocked(x: number, z: number, y: number, camera = false) {
   if (camera ? y < height(x, z) + r : y + 0.29 < height(x, z)) return true;
   if (Math.hypot(x, z) < 3.55 + r && (!camera || y < 0.9)) return true;
   if (camera && Math.hypot(x, z) < 1.5 && y < 3.4) return true;
+  if (
+    camera &&
+    overhangs.some((b) => y > b.bottom && y < b.h && inside(x, z, b, r))
+  )
+    return true;
   return obstacles.some((b) => y < b.h && inside(x, z, b, r));
 }
 export function cameraPoint(

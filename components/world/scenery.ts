@@ -123,22 +123,30 @@ export function scenery(low: boolean) {
       ];
       b(x, (h - 0.17) / 2, z, 15, h - 0.17, 15, col);
       b(x, h - 0.1, z, 15, 0.2, 15, white);
-      if(terrace){
-      // Leave the southern edge open for the jumping route.
-      for(const side of [-1,1]){
-        b(x+side*7.38,h+.22,z,.24,.44,15,stone)
-        for(const u of [-5,-2,2,5]){
-          b(x+side*6.9,h+.32,z+u,.65,.64,1.9,white)
-          o(x+side*6.9,h+.97,z+u,.46,.64,.94,"#68ae89")
+      if (terrace) {
+        // Leave the southern edge open for the jumping route.
+        for (const side of [-1, 1]) {
+          b(x + side * 7.38, h + 0.22, z, 0.24, 0.44, 15, stone);
+          for (const u of [-5, -2, 2, 5]) {
+            b(x + side * 6.9, h + 0.32, z + u, 0.65, 0.64, 1.9, white);
+            o(x + side * 6.9, h + 0.97, z + u, 0.46, 0.64, 0.94, "#68ae89");
+          }
+        }
+        b(x, h + 0.25, z - 7.4, 15, 0.5, 0.23, stone);
+        for (let k = 0; k < 24; k++) {
+          const a = (k * Math.PI) / 12;
+          b(
+            x + 4 * Math.sin(a),
+            h + 0.014,
+            z + 4 * Math.cos(a),
+            0.89,
+            0.024,
+            0.14,
+            "#bc8cc7",
+          ).rotation.y = a;
         }
       }
-      b(x,h+.25,z-7.4,15,.5,.23,stone)
-      for(let k=0;k<24;k++){
-        const a=k*Math.PI/12
-        b(x+4*Math.sin(a),h+.014,z+4*Math.cos(a),.89,.024,.14,"#bc8cc7").rotation.y=a
-      }
-    }
-    if (!terrace) {
+      if (!terrace) {
         b(x - 3, h + 1, z, 5, 2, 5, col);
         r(x + 3, h + 1, z - 2, 1.45, 2.4, "#966b64");
         for (const side of [-1, 1])

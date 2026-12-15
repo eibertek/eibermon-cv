@@ -2,8 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cv } from "../data/cv";
 import { createRun, move } from "../game/world/movement";
-import { interact, tickFight } from "../game/world/combat";
-import { height, blocked, boom, offices } from "../game/world/terrain";
+import { interact, tickFight, dodge, nearby } from "../game/world/combat";
+import {
+  height,
+  blocked,
+  boom,
+  offices,
+  lots,
+  stairs,
+  onRoof,
+  cameraPoint,
+} from "../game/world/terrain";
 import { species } from "../game/world/creatures";
 import { jobAt } from "../game/world/discovery";
 test("camera retracts at a building, collisions respect city limits", () => {
@@ -48,10 +57,98 @@ test("missed resonance and losing preserve previous bonds", () => {
   p.caught = [1];
   interact(p);
   p.fight.tired = 2;
-  tickFight(p, 2.1);
+  tickFight(p, 2.7);
   assert.equal(p.fight.tired, 1);
-  for (let i = 0; i < 3; i++) tickFight(p, 2.1);
+  for (let i = 0; i < 3; i++) tickFight(p, 2.7);
   assert.equal(p.fight.target, -1);
   assert.ok(p.fight.lost > 0);
   assert.deepEqual(p.caught, [1]);
 });
+test("32 lots, 26 apartment blocks and a clear ten metre grid", () => {
+  assert.equal(lots.length, 32);
+  assert.equal(
+    lots.filter((l) => l.job < 0 && l.floors >= 3 && l.floors <= 10).length,
+    26,
+  );
+  for (const pos of [-26, 26])
+    for (let i = -74; i <= 74; i++)
+      for (let n = -4; n <= 4; n++) {
+        assert.ok(!blocked(pos + n, i, 0));
+        assert.ok(!blocked(i, pos + n, 0));
+      }
+});
+test("camera retracts on all sides of an office and returns in an alley", () => {
+  for (const [x, z] of [
+    [-51, -43],
+    [-35, -43],
+    [-43, -51],
+    [-43, -34],
+    [-52, 0],
+    [43, 0],
+  ]) {
+    const y = height(x, z);
+    for (let i = 0; i < 64; i++) {
+      const yaw = (i * Math.PI) / 32,
+        pitch = 0.16;
+      const point = cameraPoint(x, y, z, yaw, pitch, boom(x, y, z, yaw, pitch));
+      assert.ok(
+        !blocked(point.x, point.z, point.y, true),
+        JSON.stringify(point),
+      );
+    }
+  }
+  assert.equal(boom(-52, 0, 0, Math.PI / 2, 0.1), 4.5);
+});
+test("east steps require jumps and lead to a playable terrace", () => {
+  const p = createRun();
+  Object.assign(p, { x: 31, z: 0, y: 0 });
+  p.keys.add("KeyD");
+  for (let i = 0; i < 60; i++) move(p, 0.02);
+  assert.ok(p.x < 31.91);
+  for (const step of stairs) {
+    p.jump = true;
+    p.keys.add("KeyD");
+    for (let i = 0; i < 50; i++) {
+      if (p.x >= step.x) p.keys.delete("KeyD");
+      move(p, 0.02);
+    }
+    assert.equal(p.y, step.h);
+  }
+  p.keys.add("KeyW");
+  p.jump = true;
+  for (let i = 0; i < 65; i++) move(p, 0.02);
+  assert.ok(onRoof(p.x, p.z));
+  assert.equal(p.y, 8.4);
+});
+for (const [index, s] of species.entries()) {
+  test(s.name + " resists walking and responds to its own cue", () => {
+    const p = createRun();
+    Object.assign(p, {
+      x: s.x + (index === 1 ? 3 : 0),
+      z: s.z + (index === 1 ? 0 : 2),
+    });
+    p.y = height(p.x, p.z);
+    assert.equal(nearby(p), index);
+    interact(p);
+    p.x += 1.65;
+    tickFight(p, 3);
+    assert.equal(p.fight.tired, 0);
+    assert.equal(p.fight.hits, 1);
+    assert.equal(p.fight.snare > 0, index === 1);
+    for (let n = 0; n < 2; n++) {
+      while (p.fight.seconds > 0.36) {
+        move(p, 0.02);
+        tickFight(p, 0.02);
+      }
+      if (index === 0) p.jump = true;
+      else dodge(p);
+      for (let k = 0; k < 20; k++) {
+        move(p, 0.02);
+        tickFight(p, 0.02);
+      }
+    }
+    assert.equal(p.fight.tired, 2);
+    interact(p);
+    assert.deepEqual(p.caught, [index]);
+  });
+}

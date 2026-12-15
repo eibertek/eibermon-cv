@@ -8,12 +8,16 @@ export function Creature({ p, i }: { p: Run; i: number }) {
     a = p.animals[i];
   useFrame(() => {
     const bob = Math.sin(p.time * (a.awake ? 5 : 2) + i);
+    const rush =
+      p.fight.target === 2 && i === 2 && p.fight.tired < 2
+        ? Math.max(0, 1 - p.fight.seconds / 0.55) ** 2 * 0.94
+        : 0;
     ref.current.position.set(
-      a.x,
+      a.x + (p.x - a.x) * rush,
       height(a.x, a.z) +
         (i === 0 ? 0.92 : 0.61) +
         bob * (i === 0 ? 0.13 : 0.045),
-      a.z,
+      a.z + (p.z - a.z) * rush,
     );
     ref.current.rotation.set(a.awake ? -0.12 : 0, a.angle, bob * 0.1);
   });

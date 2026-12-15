@@ -40,7 +40,7 @@ export function move(p: Run, dt: number) {
       : 3.6) *
       dt) /
     Math.max(1, len);
-  p.moving = len > 0.05;
+  p.moving = len > 0.05 && p.fight.snare <= 0;
   const grounded = p.y <= height(p.x, p.z) + 0.001;
   if (p.moving) {
     p.heading = dampAngle(p.heading, Math.atan2(dx, dz), 16, dt);

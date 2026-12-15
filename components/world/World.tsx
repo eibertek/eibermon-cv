@@ -82,7 +82,7 @@ export default function World() {
       const [x, z, yaw] = {
         plaza: [0, 12, 0],
         office: [-43, -32.4, 0],
-        alley: [-48, -0.95, -Math.PI / 2],
+        alley: [-48, 0.82, -Math.PI / 2],
         roof: [41.7, -6, 0],
       }[scene];
       Object.assign(run, {
@@ -93,7 +93,8 @@ export default function World() {
         heading: Math.PI - yaw,
         time: 0,
       });
-      run.animals[0].angle = -0.31;run.animals[1].angle=Math.PI/2
+      run.animals[0].angle = -0.31;
+      run.animals[1].angle = Math.PI / 2;
     }
     return run;
   });

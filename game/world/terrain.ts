@@ -90,6 +90,34 @@ if (host) add(host.x, host.z, 0.57, 0.47, 1.8);
 add(-5.9, -2, 4, 2.8, 3.1);
 for (const x of [5.9, 10]) add(x, -1, 3.3, 1.65, 1.3);
 add(5.35, 0.89, 1.5, 0.25, 1.35);
+// Static geometry. Include the widest collision margin in every occupied cell
+// so a query on the other side of a cell boundary still sees the obstacle.
+const playerRadius = 0.32;
+const cameraRadius = 0.095;
+const cell = (value: number) => Math.floor(value / 8);
+function spatialIndex<T extends Box>(boxes: T[], margin: number) {
+  const rows = new Map<number, Map<number, T[]>>();
+  for (const box of boxes) {
+    const halfW = box.w / 2 + margin;
+    const halfD = box.d / 2 + margin;
+    for (let z = cell(box.z - halfD); z <= cell(box.z + halfD); z++) {
+      let row = rows.get(z);
+      if (!row) {
+        row = new Map<number, T[]>();
+        rows.set(z, row);
+      }
+      for (let x = cell(box.x - halfW); x <= cell(box.x + halfW); x++) {
+        const bucket = row.get(x);
+        if (bucket) bucket.push(box);
+        else row.set(x, [box]);
+      }
+    }
+  }
+  const empty: T[] = [];
+  return (x: number, z: number) => rows.get(cell(z))?.get(cell(x)) ?? empty;
+}
+const nearbyObstacles = spatialIndex(obstacles, playerRadius);
+const nearbyOverhangs = spatialIndex(overhangs, cameraRadius);
 const inside = (x: number, z: number, b: Box, margin = 0) =>
   Math.abs(x - b.x) < b.w / 2 + margin && Math.abs(z - b.z) < b.d / 2 + margin;
 export function onRoof(x: number, z: number) {
@@ -114,17 +142,18 @@ export function height(x: number, z: number) {
 }
 // A low curb is walkable, each terrace step requires a jump.
 export function blocked(x: number, z: number, y: number, camera = false) {
-  const r = camera ? 0.095 : 0.32;
+  const r = camera ? cameraRadius : playerRadius;
   if (!camera && Math.max(Math.abs(x), Math.abs(z)) > 75 - r) return true;
   if (camera ? y < height(x, z) + r : y + 0.29 < height(x, z)) return true;
   if (Math.hypot(x, z) < 3.55 + r && (!camera || y < 0.9)) return true;
   if (camera && Math.hypot(x, z) < 1.5 && y < 3.4) return true;
-  if (
-    camera &&
-    overhangs.some((b) => y > b.bottom && y < b.h && inside(x, z, b, r))
-  )
-    return true;
-  return obstacles.some((b) => y < b.h && inside(x, z, b, r));
+  if (camera) {
+    for (const b of nearbyOverhangs(x, z))
+      if (y > b.bottom && y < b.h && inside(x, z, b, r)) return true;
+  }
+  for (const b of nearbyObstacles(x, z))
+    if (y < b.h && inside(x, z, b, r)) return true;
+  return false;
 }
 export function cameraPoint(
   x: number,

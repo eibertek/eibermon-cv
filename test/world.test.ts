@@ -89,14 +89,16 @@ test("camera retracts on all sides of an office and returns in an alley", () => 
     [43, 0],
   ]) {
     const y = height(x, z);
-    for (let i = 0; i < 64; i++) {
-      const yaw = (i * Math.PI) / 32,
-        pitch = 0.16;
-      const point = cameraPoint(x, y, z, yaw, pitch, boom(x, y, z, yaw, pitch));
-      assert.ok(
-        !blocked(point.x, point.z, point.y, true),
-        JSON.stringify(point),
-      );
+    for (const pitch of [-0.24, 0.16, 1.1]) {
+      for (let i = 0; i < 64; i++) {
+        const yaw = (i * Math.PI) / 32;
+        const distance = boom(x, y, z, yaw, pitch);
+        const point = cameraPoint(x, y, z, yaw, pitch, distance);
+        assert.ok(
+          !blocked(point.x, point.z, point.y, true),
+          JSON.stringify({ x, z, yaw, pitch, point }),
+        );
+      }
     }
   }
   assert.equal(boom(-52, 0, 0, Math.PI / 2, 0.1), 4.5);
@@ -162,4 +164,25 @@ test("Jordan stands next to a reachable door and uses a separate city model", ()
   assert.equal(blocked(host.x - 1.55, host.z, 0), false);
   assert.notEqual(cityJordan.file, getAsset("npc-happyfuncorp").file);
   assert.equal(getAsset("world-jordan").file, "models/world-jordan.glb");
+});
+
+test("collision margins cover both sides of grid boundaries in the alley", () => {
+  // One planter spans x = -48. Another ends at x = -56.2.
+  for (const x of [-48.01, -47.99]) {
+    assert.ok(blocked(x, 1.85, 0));
+    assert.ok(blocked(x, 1.85, 1.3, true));
+    assert.equal(blocked(x, 1.85, 1.5, true), false);
+  }
+  assert.ok(blocked(-56.51, 1.85, 0));
+  assert.equal(blocked(-56.54, 1.85, 0), false);
+});
+
+test("shop awnings obstruct a raised camera but allow passage underneath", () => {
+  for (const x of [-63, 63]) {
+    for (const z of [-34.8, 34.8]) {
+      assert.equal(blocked(x, z, 0), false);
+      assert.equal(blocked(x, z, 2, true), false);
+      assert.ok(blocked(x, z, 2.5, true));
+    }
+  }
 });

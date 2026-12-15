@@ -3,9 +3,9 @@ import { tickFight, dodge, interact } from "@/game/world/combat";
 import { useJournal } from "@/game/world/store";
 import { Creature } from "./Creature";
 import { roam } from "@/game/world/creatures";
-import { Valley } from "./Valley";
+import { Sky } from "./Sky";
 import { Terrain } from "./Terrain";
-import { boom, height } from "@/game/world/terrain";
+import { boom, height, cameraPoint } from "@/game/world/terrain";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { Group } from "three";
@@ -21,7 +21,7 @@ function Controller({ p }: { p: Run }) {
     const dt = p.fixed ? 0 : Math.min(0.18, delta);
     // Bound each physics step even when a mobile frame stalls.
     const steps = Math.max(1, Math.ceil(dt * 50));
-    for (let i = 0; i < steps; i++) {
+    for (let i = 0; i < steps && !p.fixed; i++) {
       move(p, dt / steps);
       roam(p, dt / steps);
       tickFight(p, dt / steps);
@@ -29,20 +29,22 @@ function Controller({ p }: { p: Run }) {
     if (useJournal.getState().caught !== p.caught)
       useJournal.setState({ caught: p.caught });
     if (walking !== p.moving) walk(p.moving);
+    if (
+      !actor.current.userData.staticShadow &&
+      actor.current.getObjectByProperty("isSkinnedMesh", true)
+    ) {
+      actor.current.traverse((o) => (o.castShadow = false));
+      actor.current.userData.staticShadow = true;
+    }
     actor.current.position.set(p.x, p.y, p.z);
     actor.current.rotation.y = p.heading;
     p.distance = Math.min(
       p.distance + dt * 6,
       boom(p.x, p.y, p.z, p.yaw, p.pitch),
     );
-    const s = Math.sin(p.yaw),
-      c = Math.cos(p.yaw),
-      d = p.distance * Math.cos(p.pitch);
-    camera.position.set(
-      p.x - s * d + 0.42 * c,
-      p.y + 1.24 + p.distance * Math.sin(p.pitch),
-      p.z + c * d + 0.42 * s,
-    );
+    const view = cameraPoint(p.x, p.y, p.z, p.yaw, p.pitch, p.distance);
+    actor.current.visible = p.distance > 0.86;
+    camera.position.set(view.x, view.y, view.z);
     camera.rotation.set(-p.pitch, -p.yaw, 0, "YXZ");
     if (
       location.search.includes("test") &&
@@ -70,16 +72,28 @@ export default function World() {
     run.caught = useJournal.getState().caught;
     const params = new URLSearchParams(location.search);
     const scene = params.has("test") ? params.get("scene") : null;
-    if (scene === "meadow" || scene === "village") {
+    if (
+      scene === "plaza" ||
+      scene === "office" ||
+      scene === "alley" ||
+      scene === "roof"
+    ) {
       run.fixed = true;
-      if (scene === "village") {
-        run.x = -12;
-        run.z = 2.8;
-        run.y = height(run.x, run.z);
-      } else {
-        run.animals[0].x = 1.27;
-        run.animals[0].z = 23.7;
-      }
+      const [x, z, yaw] = {
+        plaza: [0, 12, 0],
+        office: [-43, -32.4, 0],
+        alley: [-48, -0.95, -Math.PI / 2],
+        roof: [41.7, -6, 0],
+      }[scene];
+      Object.assign(run, {
+        x,
+        z,
+        yaw,
+        y: height(x, z),
+        heading: Math.PI - yaw,
+        time: 0,
+      });
+      run.animals[0].angle = -0.31;run.animals[1].angle=Math.PI/2
     }
     return run;
   });
@@ -135,24 +149,37 @@ export default function World() {
         }}
       >
         <Canvas
-          camera={{ fov: 55, near: 0.06, far: 240 }}
+          shadows
+          camera={{ fov: 62, near: 0.06, far: 240 }}
           dpr={low ? 1 : [1, 1.6]}
         >
           <color attach="background" args={["#ffdbbe"]} />
-          <hemisphereLight args={["#fff3ea", "#e1beff", 1.63]} />
+          <hemisphereLight args={["#fff3ea", "#e1beff", 1.52]} />
           <directionalLight
-            position={[8, 6, -4]}
+            castShadow={!low}
+            shadow-mapSize={[1024, 1024]}
+            shadow-autoUpdate={false}
+            shadow-needsUpdate={true}
+            key={String(low)}
+            shadow-camera-left={-25}
+            shadow-camera-right={25}
+            shadow-camera-top={25}
+            shadow-camera-bottom={-25}
+            shadow-camera-far={100}
+            shadow-normalBias={0.025}
+            shadow-bias={-0.0002}
+            position={[32, 24, -16]}
             color="#ffe3b6"
             intensity={2.35}
           />
           <Controller p={p} />
-          <Terrain p={p} />
+          <Terrain p={p} low={low} />
           <Pulse p={p} />
           <Guide p={p} />
           {p.animals.map((a, i) => (
             <Creature key={a.name} i={i} p={p} />
           ))}
-          <Valley p={p} low={low} />
+          <Sky />
         </Canvas>
       </div>
       <Stick input={p} />

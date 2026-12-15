@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef, useState, useEffect } from "react";
 import { Mesh, MeshBasicMaterial } from "three";
 import type { Run } from "@/game/world/movement";
-import { height } from "@/game/world/terrain";
+import { height, tower } from "@/game/world/terrain";
 import { dodge, nearby, interact } from "@/game/world/combat";
 import { useJournal } from "@/game/world/store";
 import { t } from "@/data/i18n";
@@ -55,9 +55,24 @@ export function Actions({ p }: { p: Run }) {
     <>
       <Discovery p={p} />
       <header>
-        <small>✦　{say("Valle del Ocaso", "Sunset Vale")}</small>
+        <small>✦　{say("Plaza Jacarandá", "Jacaranda Square")}</small>
         <br />
         {caught.length} / 3　{say("Vínculos", "Bonds")}
+        <div className="bearing">
+          <span
+            style={{
+              display: "inline-block",
+              transform:
+                "rotate(" +
+                (Math.atan2(tower.x - p.x, p.z - tower.z) - p.yaw) +
+                "rad)",
+            }}
+          >
+            ↑
+          </span>{" "}
+          {say("Torre", "Tower")} ·{" "}
+          {Math.round(Math.hypot(tower.x - p.x, tower.z - p.z))} m
+        </div>
       </header>
       <button
         className="lang"
@@ -107,13 +122,16 @@ export function Actions({ p }: { p: Run }) {
   );
 }
 
-// Lúmiri reveals a trail to the next unbound spirit, then to the village.
+// Lúmiri reveals a trail to the next unbound spirit, then to the city.
 export function Guide({ p }: { p: Run }) {
   const caught = useJournal((s) => s.caught);
   const refs = useRef<Mesh[]>([]);
   useFrame(() => {
     if (!caught.includes(0)) return;
-    const a = p.animals.find((_, i) => !caught.includes(i)) ?? { x: -11, z: 1 };
+    const a = p.animals.find((_, i) => !caught.includes(i)) ?? {
+      x: -10,
+      z: -33,
+    };
     const d = Math.hypot(a.x - p.x, a.z - p.z);
     refs.current.forEach((m, i) => {
       const t = (i + 1 + (p.time % 1)) / Math.max(1, d);

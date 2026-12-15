@@ -16,7 +16,7 @@ export function Discovery({ p }: { p: Run }) {
     return (
       <article>
         <small>
-          {locale === "es" ? "Memorias del pueblo" : "Village memories"} ·{" "}
+          {locale === "es" ? "Memorias del barrio" : "City memories"} ·{" "}
           {read.length}/{cv.jobs.length}
         </small>
         <strong>{job.company}</strong>

@@ -1,87 +1,123 @@
-export const lake = (x: number, z: number) =>
-  Math.hypot((x - 22) / 16, (z - 4) / 15);
-export const path = (x: number, z: number) =>
-  Math.abs(x - 3 * Math.sin((z - 26) * 0.13));
-export function height(x: number, z: number) {
-  const hill = (a: number, b: number, w: number) =>
-    Math.exp(-((x - a) ** 2 + (z - b) ** 2) / w);
-  return (
-    (2.25 +
-      5 * hill(2, -22, 300) +
-      4 * hill(-36, 19, 450) +
-      2 * Math.sin(x * 0.09) * Math.cos(z * 0.105) +
-      Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - 60) * 0.36) *
-      Math.min(1, Math.max(0, lake(x, z) - 0.82) / 0.5) -
-    Math.max(0, 1 - lake(x, z)) * 4
-  );
-}
-export const houses = [
-  [-12, -3],
-  [-20, -10],
-  [-26, 0],
-  [-17, 8],
-  [-31, 12],
-  [-32, -9],
+// Metres, +Z south. Lots face the plaza. Job indices follow cv.jobs.
+export const offices = [
+  [-43, -43],
+  [-10, -43],
+  [10, -43],
+  [43, -43],
+  [-43, 43],
+  [43, 43],
 ];
-export const mill = [1, -23];
-export function random(seed: number) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
-const rng = random(401);
-export const grove = Array.from({ length: 420 }, (_, i) => {
-  const x = rng() * 146 - 73,
-    z = rng() * 146 - 73,
-    tree = i % 4 !== 0;
-  return { x, z, tree, size: 0.65 + rng() * 0.82, variant: i % 5 };
-}).filter(
-  ({ x, z }) =>
-    lake(x, z) > 1.12 &&
-    path(x, z) > 4 &&
-    !(x > 0 && x < 16 && z > 0 && z < 30) &&
-    Math.hypot(x + 18, z) > 17 &&
-    Math.hypot(x - 1, z + 23) > 6 &&
-    Math.hypot(x + 9, z - 19) > 4,
+export const tower = { x: -10, z: -43 };
+export const roof = { x: 43, z: -10, h: 8.4 };
+export const axis = [-63, -43, -10, 10, 43, 63];
+export const lots = axis.flatMap((x, i) =>
+  axis
+    .filter((z) => Math.abs(x) > 21 || Math.abs(z) > 21)
+    .map((z, j) => {
+      const job = offices.findIndex(([a, b]) => a === x && b === z);
+      const terrace = x === roof.x && z === roof.z;
+      const floors =
+        terrace || (x === 10 && z === -63) ? 3 : 3 + ((i * 5 + j * 3) % 8);
+      const h = [17, 24, 10, 18, 18, 14][job] ?? floors * 2.8;
+      return {
+        x,
+        z,
+        job,
+        floors,
+        h,
+        terrace,
+        dir: -Math.sign(z),
+        width: job === 1 ? 8 : 15,
+      };
+    }),
 );
-const blocks = [
-  ...houses.map(([x, z]) => ({ x, z, r: 3.6, h: 7 })),
-  { x: 1, z: -23, r: 4.65, h: 12 },
-  ...grove.map(({ x, z, tree, size }) => ({
-    x,
-    z,
-    r: (tree ? 0.38 : 1) * size,
-    h: (tree ? 6 : 1.4) * size,
-    tree,
-  })),
-];
-const cells = new Map<number, typeof blocks>();
-const cell = (x: number, z: number) =>
-  Math.floor(x / 8) * 100 + Math.floor(z / 8);
-for (const b of blocks)
-  for (let i = -1; i <= 1; i++)
-    for (let j = -1; j <= 1; j++) {
-      const k = cell(b.x + i * 8, b.z + j * 8);
-      if (!cells.has(k)) cells.set(k, []);
-      cells.get(k)!.push(b);
-    }
-export function blocked(x: number, z: number, y: number, camera = false) {
+export const stairs = Array.from({ length: 8 }, (_, i) => ({
+  x: 33 + i * 2.2,
+  z: 0,
+  w: 2.2,
+  d: 4.2,
+  h: 1.05 * (i + 1),
+}));
+export const beds = [-1, 1].flatMap((i) =>
+  [-1, 1].map((j) => ({ x: i * 12, z: j * 12 })),
+);
+export const trees = beds.flatMap(({ x, z }) =>
+  [
+    [8.9, 6.7, 1.09],
+    [15, 15, 1.25],
+    [8.6, 17, 0.84],
+  ].map(([a, b, s]) => [Math.sign(x) * a, Math.sign(z) * b, s]),
+);
+export const planters = Array.from({ length: 10 }, (_, i) => ({
+  x: -70 + i * 3.7,
+  z: i % 2 ? -1.85 : 1.85,
+}));
+type Box = { x: number; z: number; w: number; d: number; h: number };
+const obstacles: Box[] = [];
+function add(x: number, z: number, w: number, d: number, h: number) {
+  obstacles.push({ x, z, w, d, h });
+}
+for (const l of lots)
+  if (!l.terrace) {
+    add(l.x, l.z, l.width, 15, l.h);
+    if (l.job >= 0) add(l.x, l.z + l.dir * 7.8, 3.5, 0.62, 3.2);
+  }
+for (const [x, z, s] of trees) add(x, z, 0.55, 0.55, 4 * s);
+for (const { x, z } of planters) add(x, z, 2, 1, 1.4);
+for (const i of [-1, 1])
+  for (const j of [-1, 1]) {
+    add(i * 3.27, j * 5.4, 0.8, 2.65, 1.04);
+    add(i * 3.55, j * 7.4, 0.38, 0.38, 4.48);
+  }
+add(-5.9, -2, 4, 2.8, 3.1);
+for (const x of [5.9, 10]) add(x, -1, 3.3, 1.65, 1.3);
+add(5.35, 0.89, 1.5, 0.25, 1.35);
+const inside = (x: number, z: number, b: Box, margin = 0) =>
+  Math.abs(x - b.x) < b.w / 2 + margin && Math.abs(z - b.z) < b.d / 2 + margin;
+export function onRoof(x: number, z: number) {
+  return Math.abs(x - roof.x) <= 7.5 && Math.abs(z - roof.z) <= 7.5;
+}
+export function height(x: number, z: number) {
+  if (onRoof(x, z)) return roof.h;
+  if (x > 31 && x < 50 && Math.abs(z) < 2.11) {
+    const step = stairs.find((b) => inside(x, z, b, 0.00001));
+    if (step) return step.h;
+  }
   if (
-    !camera &&
-    (Math.max(Math.abs(x), Math.abs(z)) > 74.6 || lake(x, z) < 1.04)
+    Math.abs(x) < 20 &&
+    Math.abs(z) < 20 &&
+    Math.abs(x) > 4 &&
+    Math.abs(z) > 4
   )
-    return true;
-  return (
-    cells.get(cell(x, z))?.some((b) => {
-      const r =
-        camera && "tree" in b && b.tree && y > height(b.x, b.z) + 2 ? 2.3 : b.r;
-      return (
-        (b.x - x) ** 2 + (b.z - z) ** 2 < (r + 0.36) ** 2 &&
-        y < height(b.x, b.z) + b.h
-      );
-    }) ?? false
-  );
+    return 0.25;
+  return Math.min(Math.abs(Math.abs(x) - 26), Math.abs(Math.abs(z) - 26)) < 5
+    ? -0.06
+    : 0;
+}
+// A low curb is walkable, each terrace step requires a jump.
+export function blocked(x: number, z: number, y: number, camera = false) {
+  const r = camera ? 0.095 : 0.32;
+  if (!camera && Math.max(Math.abs(x), Math.abs(z)) > 75 - r) return true;
+  if (camera ? y < height(x, z) + r : y + 0.29 < height(x, z)) return true;
+  if (Math.hypot(x, z) < 3.55 + r && (!camera || y < 0.9)) return true;
+  if (camera && Math.hypot(x, z) < 1.5 && y < 3.4) return true;
+  return obstacles.some((b) => y < b.h && inside(x, z, b, r));
+}
+export function cameraPoint(
+  x: number,
+  y: number,
+  z: number,
+  yaw: number,
+  pitch: number,
+  d: number,
+) {
+  const side = 0.42 * Math.min(1, d / 2),
+    back = d * Math.cos(pitch);
+  return {
+    x: x - Math.sin(yaw) * back + side * Math.cos(yaw),
+    y: y + 1.24 + Math.min(0.78, d * 0.18) + d * Math.sin(pitch),
+    z: z + Math.cos(yaw) * back + side * Math.sin(yaw),
+  };
 }
 export function boom(
   x: number,
@@ -90,12 +126,9 @@ export function boom(
   yaw: number,
   pitch: number,
 ) {
-  for (let d = 0.45; d < 4.5; d += 0.14) {
-    const a = x - Math.sin(yaw) * d * Math.cos(pitch) + 0.42 * Math.cos(yaw),
-      b = z + Math.cos(yaw) * d * Math.cos(pitch) + 0.42 * Math.sin(yaw),
-      h = y + 1.24 + d * Math.sin(pitch);
-    if (h < height(a, b) + 0.22 || blocked(a, b, h, true))
-      return Math.max(0.4, d - 0.2);
+  for (let step = 1; step <= 45; step++) {
+    const a = cameraPoint(x, y, z, yaw, pitch, step / 10);
+    if (blocked(a.x, a.z, a.y, true)) return Math.max(0.08, (step - 1) / 10);
   }
   return 4.5;
 }

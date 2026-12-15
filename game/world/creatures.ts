@@ -1,27 +1,27 @@
 import type { Run } from "./movement";
-import { blocked, height } from "./terrain";
+import { blocked, height, onRoof } from "./terrain";
 export const species = [
   {
     name: "Lúmiri",
     skill: "react",
-    x: 1.8,
-    z: 22.8,
+    x: 1.4,
+    z: 9.5,
     color: "#18b7b0",
     trait: { es: "Curiosa", en: "Curious" },
   },
   {
     name: "Brumel",
     skill: "node",
-    x: -9,
-    z: 19,
+    x: -53,
+    z: 0,
     color: "#75aa48",
     trait: { es: "Miedosa", en: "Timid" },
   },
   {
     name: "Vértalo",
     skill: "ts",
-    x: 2,
-    z: -14,
+    x: 43,
+    z: -10,
     color: "#966dda",
     trait: { es: "Desafiante", en: "Defiant" },
   },
@@ -65,6 +65,8 @@ export function roam(p: Run, dt: number) {
     x = a.x + (x - a.x) * step;
     z = a.z + (z - a.z) * step;
     if (
+      (i !== 2 || onRoof(x, z)) &&
+      (i !== 1 || Math.abs(z) < 1.1) &&
       !blocked(x, z, height(x, z)) &&
       Math.hypot(x - home.x, z - home.z) < 6
     ) {

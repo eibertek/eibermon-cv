@@ -1,9 +1,11 @@
 import { cv } from "@/data/cv";
 import { t, type Locale } from "@/data/i18n";
-import { houses } from "./terrain";
+import { offices } from "./terrain";
 import { species } from "./creatures";
 export function jobAt(x: number, z: number) {
-  const index = houses.findIndex(([a, b]) => Math.hypot(x - a, z - b) < 6.2);
+  const index = offices.findIndex(
+    ([a, b]) => Math.hypot(x - a, z - b + Math.sign(b) * 8) < 3.3,
+  );
   return cv.jobs[index];
 }
 const abilities = [

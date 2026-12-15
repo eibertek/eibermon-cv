@@ -10,12 +10,12 @@ export function createRun() {
     caught: [] as number[],
     boost: false,
     x: 0,
-    z: 26,
-    y: height(0, 26),
+    z: 12,
+    y: height(0, 12),
     vy: 0,
     yaw: 0,
-    pitch: 0.13,
-    distance: 4.3,
+    pitch: 0.041,
+    distance: 4.5,
     heading: Math.PI,
     joyX: 0,
     joyY: 0,
@@ -57,6 +57,9 @@ export function move(p: Run, dt: number) {
   p.vy -= 18 * dt;
   if (p.caught.includes(1)) p.vy = Math.max(-2.5, p.vy);
   const floor = height(p.x, p.z);
-  p.y = grounded && p.vy < 0 ? floor : Math.max(floor, p.y + p.vy * dt);
+  p.y =
+    grounded && p.vy < 0 && p.y - floor < 0.31
+      ? floor
+      : Math.max(floor, p.y + p.vy * dt);
   if (p.y === floor) p.vy = 0;
 }

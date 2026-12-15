@@ -1,0 +1,99 @@
+import { Canvas, useFrame } from "@react-three/fiber";
+import { useEffect, useRef, useState } from "react";
+import { Group } from "three";
+import { Asset } from "../three/Asset";
+import { Stick } from "../Stick";
+import { createRun, move, Run } from "@/game/world/movement";
+import "./world.css";
+
+function Controller({ p }: { p: Run }) {
+  const actor = useRef<Group>(null!);
+  const [walking, walk] = useState(false);
+  useFrame(({ camera, gl }, delta) => {
+    const dt = Math.min(0.08, delta);
+    move(p, dt);
+    if (walking !== p.moving) walk(p.moving);
+    actor.current.position.set(p.x, p.y, p.z);
+    actor.current.rotation.y = p.heading;
+    const s = Math.sin(p.yaw),
+      c = Math.cos(p.yaw),
+      d = p.distance * Math.cos(p.pitch);
+    camera.position.set(
+      p.x - s * d + 0.42 * c,
+      p.y + 1.24 + p.distance * Math.sin(p.pitch),
+      p.z + c * d + 0.42 * s,
+    );
+    camera.rotation.set(-p.pitch, -p.yaw, 0, "YXZ");
+    gl.domElement.dataset.pose = [p.x, p.y, p.z, p.yaw]
+      .map((n) => n.toFixed(2))
+      .join(",");
+  });
+  return (
+    <group ref={actor}>
+      <Asset id="player-female" playing={walking} />
+    </group>
+  );
+}
+export default function World() {
+  const [p] = useState(createRun);
+  const drag = useRef<number | null>(null);
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      p.keys.add(e.code);
+      if (e.code === "Space" && !e.repeat) {
+        p.jump = true;
+        e.preventDefault();
+      }
+    };
+    const up = (e: KeyboardEvent) => p.keys.delete(e.code);
+    const clear = () => {
+      p.keys.clear();
+      p.joyX = p.joyY = 0;
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+    };
+  }, [p]);
+  return (
+    <main className="valley">
+      <div
+        style={{ position: "absolute", inset: 0 }}
+        onPointerDown={(e) => {
+          if (drag.current === null) {
+            drag.current = e.pointerId;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+        }}
+        onLostPointerCapture={(e) => {
+          if (e.pointerId === drag.current) drag.current = null;
+        }}
+        onPointerMove={(e) => {
+          if (e.pointerId === drag.current) {
+            p.yaw += e.movementX * 0.006;
+            p.pitch = Math.max(
+              -0.24,
+              Math.min(1.1, p.pitch + e.movementY * 0.005),
+            );
+          }
+        }}
+      >
+        <Canvas camera={{ fov: 55, near: 0.06, far: 240 }} dpr={1}>
+          <color attach="background" args={["#ffdbbe"]} />
+          <hemisphereLight intensity={2} />
+          <directionalLight position={[4, 8, 4]} intensity={1.6} />
+          <Controller p={p} />
+          <gridHelper args={[150, 150]} />
+        </Canvas>
+      </div>
+      <Stick input={p} />
+      <button className="jump touch-only" onPointerDown={() => (p.jump = true)}>
+        ↑
+      </button>
+    </main>
+  );
+}

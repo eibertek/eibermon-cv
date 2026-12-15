@@ -1,0 +1,27 @@
+.valley {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  background: #ffdbbe;
+  color: #fff;
+  font: 600 14px system-ui;
+}
+.valley button {
+  border: 1px solid #ffffff80;
+  border-radius: 40px;
+  padding: 10px 15px;
+  background: #30374ddd;
+  color: inherit;
+  font: inherit;
+  touch-action: none;
+  cursor: pointer;
+}
+.valley .jump {
+  position: absolute;
+  bottom: 26px;
+  right: 20px;
+  font-size: 25px;
+  width: 62px;
+  height: 62px;
+}

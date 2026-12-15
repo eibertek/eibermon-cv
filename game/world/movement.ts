@@ -9,6 +9,7 @@ export function createRun() {
     cars: createTraffic(),
     animals: spawn(),
     fight: encounter(),
+    losses: [0, 0, 0],
     caught: [] as number[],
     boost: false,
     x: 0,
@@ -43,13 +44,14 @@ export function move(p: Run, dt: number) {
       : 3.6) *
       dt) /
     Math.max(1, len);
-  p.moving = len > 0.05 && p.fight.snare <= 0;
+  p.moving = len > 0.05 && p.fight.target < 0;
   const grounded = p.y <= height(p.x, p.z) + 0.001;
   if (p.moving) {
     p.heading = dampAngle(p.heading, Math.atan2(dx, dz), 16, dt);
     if (!blocked(p.x + dx * speed, p.z, p.y)) p.x += dx * speed;
     if (!blocked(p.x, p.z + dz * speed, p.y)) p.z += dz * speed;
   }
+  if (p.fight.target >= 0) p.jump = false;
   if (grounded) p.boost = false;
   if (p.jump && grounded) p.vy = 7;
   else if (p.jump && p.caught.includes(2) && !p.boost) {

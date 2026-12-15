@@ -10,8 +10,9 @@ export function Creature({ p, i }: { p: Run; i: number }) {
     const bob = Math.sin(p.time * (a.awake ? 5 : 2) + i);
     const rush =
       p.fight.target === 2 && i === 2 && p.fight.tired < 2
-        ? Math.max(0, 1 - p.fight.seconds / 0.55) ** 2 * 0.94
+        ? Math.max(0, 1 - p.fight.seconds / 0.55) ** 2 * 0.23
         : 0;
+    ref.current.visible = p.fight.target < 0 || p.fight.target === i;
     ref.current.position.set(
       a.x + (p.x - a.x) * rush,
       height(a.x, a.z) +

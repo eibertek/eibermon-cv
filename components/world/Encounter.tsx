@@ -4,7 +4,7 @@ import { useRef, useState, useEffect } from "react";
 import { Group, Mesh, MeshBasicMaterial } from "three";
 import type { Run } from "@/game/world/movement";
 import { height, tower } from "@/game/world/terrain";
-import { warning, dodge, nearby, interact } from "@/game/world/combat";
+import { catchCreature, dodge, nearby, interact } from "@/game/world/combat";
 import { useJournal } from "@/game/world/store";
 import { t } from "@/data/i18n";
 export function Pulse({ p }: { p: Run }) {
@@ -31,11 +31,11 @@ export function Pulse({ p }: { p: Run }) {
         bind ? 0.9 + 0.14 * Math.sin(p.time * 6) : 0.16 + close * d,
       );
       mat.current.color.set(
-        bind ? "#fff590" : f.seconds < warning[0] ? "#ff805e" : "#69fff0",
+        bind ? "#fff590" : f.seconds < f.window ? "#ff805e" : "#69fff0",
       );
     }
     if (roots.current.visible) {
-      const r = f.snare > 0 ? 0.51 : f.dodge > 0 ? 1.9 : 1.85 - close * 1.4;
+      const r = f.snare > 0 ? 0.51 : f.queued && f.seconds <= f.window ? 1.9 : 1.85 - close * 1.4;
       roots.current.position.set(p.x, height(p.x, p.z), p.z);
       roots.current.scale.set(r, f.snare > 0 ? 1.4 : 0.2 + close, r);
     }
@@ -80,7 +80,7 @@ export function Pulse({ p }: { p: Run }) {
 export function Actions({ p }: { p: Run }) {
   const [, refresh] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => refresh((n) => n + 1), 90);
+    const id = setInterval(() => refresh((n) => n + 1), 40);
     return () => clearInterval(id);
   }, []);
   const { locale, caught } = useJournal();
@@ -89,6 +89,49 @@ export function Actions({ p }: { p: Run }) {
     battle = f.target >= 0,
     a = p.animals[battle ? f.target : nearby(p)],
     ready = f.tired >= 2;
+  const active = ready || f.seconds <= f.window;
+  const progress = f.seconds / (ready ? 5 : f.window);
+  const feedback = f.feedback === "good" ? say("¡Bien!", "Nice!")
+    : f.feedback === "early" ? say("Muy temprano", "Too early")
+    : say("Muy tarde", "Too late");
+  function press(action: () => void) {
+    return {
+      onPointerDown(e: React.PointerEvent<HTMLButtonElement>) {
+        if (e.button !== 0 || p.fight !== f) return;
+        e.preventDefault();
+        action();
+        refresh(n => n + 1);
+      },
+      onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+        if (e.key === "Enter" && !e.repeat && p.fight === f) action();
+      },
+    };
+  }
+  if (battle) return (
+    <section className="combat" data-phase={ready ? "bind" : "fight"}>
+      <div className="goal">
+        <small>{a.name}　{f.tutorial ? say("Tutorial", "Tutorial") : "♥".repeat(3 - f.hits)}</small>
+        <strong>{ready ? say("¡Atrapala!", "Catch it!") : say("Esquivá ", "Dodge ") + f.tired + "/2"}</strong>
+      </div>
+      <output aria-live="polite">
+        {f.feedbackTime > 0 ? feedback : f.queued ? say("Esquiva lista", "Dodge ready")
+          : f.tutorial ? (active ? say("Pausa · Tocá el botón iluminado", "Paused · Tap the glowing button")
+          : say("Esperá a que brille", "Wait for the glow")) : ""}
+      </output>
+      <button className="skip" {...press(() => catchCreature(p))}>
+        {say("Atrapar sin pelear", "Catch without fighting")}
+      </button>
+      <button className="timing" data-active={active && !f.queued}
+        {...press(() => ready ? interact(p) : dodge(p))}>
+        {active && !f.queued && <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="47" pathLength="1" strokeDasharray="1"
+            strokeDashoffset={1 - progress} />
+        </svg>}
+        <span className="key-hint">{ready ? "E" : "Q"}<br /></span>
+        {ready ? say("Atrapar", "Catch") : f.queued ? "✓" : say("Esquivar", "Dodge")}
+      </button>
+    </section>
+  );
   return (
     <>
       <Discovery p={p} />
@@ -120,49 +163,17 @@ export function Actions({ p }: { p: Run }) {
       >
         {locale === "es" ? "EN" : "ES"}
       </button>
-      <section data-phase={ready ? "bind" : battle ? "fight" : "free"}>
-        {f.lost > 0 ? (
-          <div>{say("Descansá y volvé a intentar", "Rest and try again")}</div>
-        ) : a ? (
-          <div>
-            <b>{a.name}</b>　
-            {battle
-              ? "♥".repeat(3 - f.hits) + "　" + f.tired + "/2"
-              : t(a.trait, locale)}
-          </div>
-        ) : null}
-        {battle && !ready ? (
-          <button
-            onClick={() => {
-              if (f.target === 0) p.jump = true;
-              else dodge(p);
-            }}
-            disabled={f.rest > 0}
-          >
-            <span className="key-hint">
-              {f.target === 0 ? say("Espacio", "Space") : "Q"} ·{" "}
-            </span>
-            {f.dodge > 0
-              ? say("A salvo", "Safe")
-              : f.seconds < warning[f.target]
-                ? f.target === 0
-                  ? say("¡Saltá!", "Jump!")
-                  : say("¡Esquivá!", "Dodge!")
-                : [
-                    say("Onda", "Wave"),
-                    say("Raíces", "Roots"),
-                    say("Embestida", "Charge"),
-                  ][f.target]}
-            　{Math.max(0, f.seconds).toFixed(1)}s
+      <section data-phase="free">
+        {f.lost > 0 && <div>{f.feedbackTime > 0 ? feedback : say("Volvé a intentar", "Try again")}</div>}
+        {a && <>
+          <div><b>{a.name}</b> · {t(a.trait, locale)}</div>
+          <button {...press(() => interact(p))}>
+            <span className="key-hint">E · </span>{say("Desafiar", "Challenge")}
           </button>
-        ) : a ? (
-          <button onClick={() => interact(p)}>
-            <span className="key-hint">E · </span>
-            {ready
-              ? say("¡Resonar!", "Resonate!")
-              : say("Desafiar", "Challenge")}
+          <button className="skip" {...press(() => catchCreature(p))}>
+            {say("Atrapar sin pelear", "Catch without fighting")}
           </button>
-        ) : null}
+        </>}
       </section>
       <aside>
         {say(

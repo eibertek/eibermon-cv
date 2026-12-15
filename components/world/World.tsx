@@ -50,6 +50,15 @@ function Controller({ p }: { p: Run }) {
     actor.current.visible = p.distance > 0.86;
     camera.position.set(view.x, view.y, view.z);
     camera.rotation.set(-p.pitch, -p.yaw, 0, "YXZ");
+    const target = p.animals[p.fight.target];
+    if (target) {
+      actor.current.visible = false;
+      const y = height(target.x, target.z);
+      const angle = Math.atan2(p.x - target.x, p.z - target.z);
+      camera.position.set(target.x + 3.4 * Math.sin(angle), y + 1.6,
+        target.z + 3.4 * Math.cos(angle));
+      camera.lookAt(target.x, y + 0.74, target.z);
+    }
     if (
       location.search.includes("test") &&
       (gl.domElement.dataset.pose ||
@@ -102,6 +111,9 @@ export default function World() {
       run.animals[0].angle = -0.31;
       run.animals[1].angle = Math.PI / 2;
     }
+    if (scene === "brumel") {
+      Object.assign(run, { x: -48, z: 0, y: height(-48, 0), yaw: -Math.PI / 2 });
+    }
     return run;
   });
   const drag = useRef<number | null>(null);
@@ -112,7 +124,8 @@ export default function World() {
       if (!e.repeat && e.code === "KeyE") interact(p);
       if (!e.repeat && e.code === "KeyQ") dodge(p);
       if (e.code === "Space" && !e.repeat) {
-        p.jump = true;
+        if (p.fight.target >= 0) dodge(p);
+        else p.jump = true;
         e.preventDefault();
       }
     };

@@ -62,7 +62,7 @@ test("walk and turn together", async ({ page, isMobile }) => {
   await expect.poll(async () => (await pose(page))[2]).toBeLessThan(11.9);
   await expect.poll(async () => (await pose(page))[3]).toBeGreaterThan(0.15);
 });
-test("jump over pulses, resonate, reload, keep original save", async ({
+test("tutorial dodges, catch, reload, keep original save", async ({
   page,
   isMobile,
 }, info) => {
@@ -73,32 +73,17 @@ test("jump over pulses, resonate, reload, keep original save", async ({
       '{"state":{"started":false},"version":0}',
     ),
   );
-  const action = page.locator("section button");
+  const action = page.locator("section button:not(.skip)");
   if (isMobile) await action.tap();
   else await action.click();
   await expect(page.locator("[data-phase=fight]")).toBeVisible();
   await page.screenshot({ path: info.outputPath("pulse.png") });
-  // Resolve the fixed jump control before the cue. Waiting for the
-  // changing countdown label to settle costs frames on software WebGL.
-  const jump = isMobile ? await page.locator(".jump").boundingBox() : null;
-  if (isMobile) expect(jump).toBeTruthy();
   for (let i = 0; i < 2; i++) {
-    const cue = page.getByRole("button", { name: /¡Saltá!/ });
-    await page.waitForFunction(
-      () =>
-        document
-          .querySelector("section button")
-          ?.textContent?.includes("¡Saltá!"),
-      null,
-      { polling: 16, timeout: 35000 },
-    );
-    if (jump)
-      await page.touchscreen.tap(
-        jump.x + jump.width / 2,
-        jump.y + jump.height / 2,
-      );
-    else await page.keyboard.press("Space");
-    await expect(cue).toHaveCount(0);
+    await expect(action).toHaveAttribute("data-active", "true");
+    await expect(page.locator(".goal")).toContainText("Esquivá " + i + "/2");
+    if (isMobile) await action.tap();
+    else await page.keyboard.press("q");
+    await expect(action).toHaveAttribute("data-active", "false");
   }
   await expect(page.locator("[data-phase=bind]")).toBeVisible();
   if (isMobile) await action.tap();

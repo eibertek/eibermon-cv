@@ -1,19 +1,24 @@
 import type { Run } from "./movement";
-import { height, onRoof } from "./terrain";
+import { onRoof } from "./terrain";
 export function encounter() {
   return {
     target: -1,
     seconds: 0,
     hits: 0,
     tired: 0,
-    dodge: 0,
-    rest: 0,
+    tutorial: false,
+    window: 0,
+    cycle: 0,
+    queued: false,
+    early: false,
+    feedback: "" as "" | "good" | "early" | "late",
+    feedbackTime: 0,
     lost: 0,
     snare: 0,
   };
 }
-export const warning = [0.62, 0.8, 0.65];
-const period = [2.45, 2.25, 1.95];
+const warning = [0.9, 1.2, 0.9];
+const period = [2.45, 3, 1.95];
 export function nearby(p: Run) {
   let best = 5.65,
     index = -1;
@@ -34,50 +39,61 @@ export function interact(p: Run) {
   const f = p.fight;
   if (f.target < 0) {
     const target = nearby(p);
-    if (target >= 0)
-      p.fight = { ...encounter(), target, seconds: period[target] };
-  } else if (f.tired >= 2) {
-    p.caught = [...p.caught, f.target];
-    p.fight = encounter();
-  }
+    if (target < 0) return;
+    const bonus = p.losses[target] >= 2 ? 0.75 : 0;
+    const cycle = period[target] + bonus;
+    p.fight = {
+      ...encounter(), target, cycle, seconds: cycle,
+      window: warning[target] + bonus,
+      tutorial: p.caught.length === 0,
+    };
+  } else if (f.tired === 2) catchCreature(p);
 }
+
+export function catchCreature(p: Run) {
+  const target = p.fight.target < 0 ? nearby(p) : p.fight.target;
+  if (target < 0) return;
+  p.caught = [...p.caught, target];
+  p.fight = encounter();
+}
+
 export function dodge(p: Run) {
   const f = p.fight;
-  if (f.target > 0 && f.rest <= 0 && f.tired < 2) {
-    f.dodge = warning[f.target];
-    f.rest = 1.19;
-  }
+  if (f.target < 0 || f.tired === 2 || f.queued) return;
+  // Buffer a full second before the cue, without starting a cooldown.
+  if (f.seconds <= f.window + 1) f.queued = true;
+  else f.early = true;
 }
-// A ring reaches the player's feet, roots close in, or Vértalo rushes forward.
+
 export function tickFight(p: Run, dt: number) {
   const f = p.fight;
   f.lost -= dt;
+  f.feedbackTime -= dt;
   if (f.target < 0) return;
-  const a = p.animals[f.target];
-  if (
-    Math.hypot(p.x - a.x, p.z - a.z) > 10 ||
-    (f.target === 2 && !onRoof(p.x, p.z))
-  ) {
-    p.fight = encounter();
+  f.snare -= dt;
+  if (f.tired === 2) {
+    if (!f.tutorial) {
+      f.seconds -= dt;
+      if (f.seconds <= 0) f.seconds += 5;
+    }
     return;
   }
   f.seconds -= dt;
-  f.dodge -= dt;
-  f.rest -= dt;
-  f.snare -= dt;
+  if (f.tutorial && !f.queued) f.seconds = Math.max(f.window, f.seconds);
   if (f.seconds > 0) return;
-  if (f.tired >= 2) f.tired = 1;
+  f.feedback = f.queued ? "good" : f.early ? "early" : "late";
+  f.feedbackTime = 1.05;
+  if (typeof navigator !== "undefined") navigator.vibrate?.(25);
+  if (f.queued) f.tired++;
   else {
-    const airborne = p.y - height(p.x, p.z) > 0.35;
-    if (f.target === 0 ? airborne : f.dodge > 0) f.tired++;
-    else {
-      f.hits++;
-      if (f.target === 1) f.snare = 0.92;
-    }
+    f.hits++;
+    if (f.target === 1) f.snare = 0.92;
   }
   if (f.hits >= 3) {
-    p.fight = { ...encounter(), lost: 3 };
+    p.losses[f.target]++;
+    p.fight = { ...encounter(), lost: 3, feedback: f.feedback, feedbackTime: 1 };
     return;
   }
-  f.seconds = f.tired === 2 ? 2.6 : period[f.target];
+  f.queued = f.early = false;
+  f.seconds = f.tired === 2 ? 5 : f.cycle;
 }

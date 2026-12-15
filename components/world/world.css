@@ -199,3 +199,47 @@
     right: 14px;
   }
 }
+.valley:has(.combat) > button { display: none; }
+.valley section.combat {
+  inset: 0;
+  transform: none;
+  display: block;
+  pointer-events: none;
+}
+.valley .combat button { position: absolute; pointer-events: auto; }
+.valley .combat .goal {
+  margin: 22px auto 12px;
+  width: max-content;
+  padding: 10px 28px;
+  background: #212638eb;
+}
+.combat .goal small { color: #ffd79d; font-size: 14px; }
+.combat .goal strong { display: block; font-size: 24px; }
+.combat output:not(:empty) {
+  display: inline-block;
+  background: #203743eb;
+  padding: 9px 16px;
+  border-radius: 22px;
+  color: #adffe4;
+  font-size: 16px;
+}
+.valley section .skip { background: #212638e8; color: white; box-shadow: none; }
+.combat .skip { bottom: 177px; right: 20px; }
+.valley .combat .timing {
+  bottom: 28px;
+  right: 28px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  font-size: 18px;
+  background: #555c68;
+  color: white;
+  box-shadow: 0 4px 0 #323644;
+}
+.valley .timing[data-active=true] {
+  background: #88ffe0;
+  color: #143744;
+  box-shadow: 0 0 30px 6px #6bffdb, inset 0 0 0 8px #22796f;
+}
+.timing svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.timing circle { fill: none; stroke: #fffbd0; stroke-width: 5; }

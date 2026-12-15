@@ -5,7 +5,9 @@ import { Creature } from "./Creature";
 import { roam } from "@/game/world/creatures";
 import { Sky } from "./Sky";
 import { Terrain } from "./Terrain";
-import { boom, height, cameraPoint } from "@/game/world/terrain";
+import { cityJordan } from "@/assets/manifest";
+import { hasModel } from "@/assets/available";
+import { boom, height, cameraPoint, host } from "@/game/world/terrain";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { Group } from "three";
@@ -175,6 +177,18 @@ export default function World() {
           />
           <Controller p={p} />
           <Terrain p={p} low={low} />
+          {host && (
+            <group position={[host.x, 0, host.z]} rotation-y={-0.62}>
+              <mesh rotation-x={-Math.PI / 2} position-y={0.015}>
+                <circleGeometry args={[0.45, 24]} />
+                <meshBasicMaterial transparent opacity={0.24} color="#572d50" />
+              </mesh>
+              <Asset
+                id={hasModel(cityJordan.file) ? cityJordan.id : `npc-${host.job.id}`}
+                playing={false}
+              />
+            </group>
+          )}
           <Pulse p={p} />
           <Guide p={p} />
           {p.animals.map((a, i) => (

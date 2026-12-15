@@ -1,3 +1,4 @@
+import { cityJordan, getAsset } from "../assets/manifest";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cv } from "../data/cv";
@@ -5,6 +6,7 @@ import { createRun, move } from "../game/world/movement";
 import { interact, tickFight, dodge, nearby } from "../game/world/combat";
 import {
   height,
+  host,
   blocked,
   boom,
   offices,
@@ -152,3 +154,12 @@ for (const [index, s] of species.entries()) {
     assert.deepEqual(p.caught, [index]);
   });
 }
+
+test("Jordan stands next to a reachable door and uses a separate city model", () => {
+  assert.ok(host);
+  assert.equal(jobAt(host.x, host.z)?.id, "happyfuncorp");
+  assert.ok(blocked(host.x, host.z, 0));
+  assert.equal(blocked(host.x - 1.55, host.z, 0), false);
+  assert.notEqual(cityJordan.file, getAsset("npc-happyfuncorp").file);
+  assert.equal(getAsset("world-jordan").file, "models/world-jordan.glb");
+});

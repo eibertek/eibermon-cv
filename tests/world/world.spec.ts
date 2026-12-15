@@ -17,12 +17,15 @@ test.beforeEach(({ page }) => {
 test("fixed views and bilingual job", async ({ page }, info) => {
   for (const scene of ["plaza", "alley", "roof", "office"]) {
     await enter(page, scene);
-    if (scene === "office")
+    if (scene === "office") {
       await expect(page.locator("article")).toContainText(cv.jobs[0].role.es);
+      await expect(page.locator("article")).toContainText(cv.jobs[0].npc.greeting.es);
+    }
     await page.screenshot({ path: info.outputPath(scene + ".png") });
   }
   await page.locator(".lang").click();
   await expect(page.locator("article")).toContainText(cv.jobs[0].role.en);
+  await expect(page.locator("article")).toContainText(cv.jobs[0].npc.greeting.en);
 });
 test("walk and turn together", async ({ page, isMobile }) => {
   await enter(page);

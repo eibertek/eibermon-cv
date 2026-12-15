@@ -1,3 +1,4 @@
+import { cv } from "../../data/cv";
 // Metres, +Z south. Lots face the plaza. Job indices follow cv.jobs.
 export const offices = [
   [-43, -43],
@@ -7,6 +8,13 @@ export const offices = [
   [-43, 43],
   [43, 43],
 ];
+const jordanIndex = cv.jobs.findIndex((job) => job.id === "happyfuncorp");
+const entrance = offices[jordanIndex];
+export const host = entrance && {
+  job: cv.jobs[jordanIndex],
+  x: entrance[0] + 1.55,
+  z: entrance[1] - Math.sign(entrance[1]) * 9.68,
+};
 export const tower = { x: -10, z: -43 };
 export const roof = { x: 43, z: -10, h: 8.4 };
 export const axis = [-63, -43, -10, 10, 43, 63];
@@ -78,6 +86,7 @@ for (const i of [-1, 1])
     add(i * 3.27, j * 5.4, 0.8, 2.65, 1.04);
     add(i * 3.55, j * 7.4, 0.38, 0.38, 4.48);
   }
+if (host) add(host.x, host.z, 0.57, 0.47, 1.8);
 add(-5.9, -2, 4, 2.8, 3.1);
 for (const x of [5.9, 10]) add(x, -1, 3.3, 1.65, 1.3);
 add(5.35, 0.89, 1.5, 0.25, 1.35);

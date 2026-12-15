@@ -15,3 +15,13 @@ La configuración del proyecto registra el servidor oficial de Meshy en `.codex/
 Completá la autorización en el navegador. Cada persona usa su propia cuenta. La conexión es para crear recursos durante el desarrollo. El juego funciona sin iniciar sesión en Meshy.
 
 [Servidor oficial de Meshy](https://docs.meshy.ai/en/api/remote-mcp) · [Configuración MCP en Codex](https://developers.openai.com/codex/mcp/)
+
+## Jordan en Plaza Jacarandá
+
+El primer encuentro está junto a la puerta de HappyFunCorp. La escena de prueba es `/world?test&scene=office`. El nombre y el saludo se leen de `cv.jobs`.
+
+El identificador para generar únicamente esta variante es `world-jordan`. Antes de enviar un pedido con costo, comprobá si existe un trabajo pendiente en Meshy o un GLB descargado. Con la clave disponible, el comando para una sola generación es `node --import tsx scripts/generate-meshy.ts world-jordan`. Conservá los identificadores de las tareas para evitar duplicados.
+
+El archivo de salida es `models-src/world-jordan.glb`. Para optimizar solo ese archivo, usá `node_modules/.bin/gltf-transform optimize models-src/world-jordan.glb public/models/world-jordan.glb --compress meshopt --simplify false`. Ejecutá `npm run assets:check` y verificá el tamaño y la escala dentro de la escena. Mientras falte la variante, la ciudad carga el modelo existente de HappyFunCorp. Conservá `public/models/npc-happyfuncorp.glb` sin cambios.
+
+[Vista provisional de Jordan con el modelo existente](world/jordan.jpg)

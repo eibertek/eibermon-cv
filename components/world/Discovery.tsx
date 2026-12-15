@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { jobAt, bond } from "@/game/world/discovery";
 import { useJournal } from "@/game/world/store";
 import { t } from "@/data/i18n";
+import { host } from "@/game/world/terrain";
 import { cv } from "@/data/cv";
 import type { Run } from "@/game/world/movement";
 export function Discovery({ p }: { p: Run }) {
@@ -21,6 +22,9 @@ export function Discovery({ p }: { p: Run }) {
         </small>
         <strong>{job.company}</strong>
         {t(job.role, locale)} · {t(job.period, locale)}
+        {job === host?.job && (
+          <p><b>{job.npc.name} · {t(job.npc.role, locale)}</b><br />{t(job.npc.greeting, locale)}</p>
+        )}
         <p>{t(job.summary, locale)}</p>
       </article>
     );

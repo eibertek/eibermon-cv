@@ -10,7 +10,7 @@
  * --rig: además de preview+refine, auto-riggea el resultado (personajes humanoides en A-pose)
  * y guarda la versión animada caminando (con skin) en vez de la malla estática.
  *
- * La API key sale de .env (clave "meshy_api_key") o de MESHY_API_KEY en el entorno.
+ * Se prioriza MESHY_API_KEY_2. Para uso local también se admite MESHY_API_KEY o meshy_api_key en .env.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -19,13 +19,14 @@ import { allAssets, type AssetEntry } from "../assets/manifest";
 const root = process.cwd();
 
 function loadApiKey(): string {
+  if (process.env.MESHY_API_KEY_2) return process.env.MESHY_API_KEY_2;
   if (process.env.MESHY_API_KEY) return process.env.MESHY_API_KEY;
   const envPath = path.join(root, ".env");
   let text = "";
   try {
     text = readFileSync(envPath, "utf8");
   } catch {
-    throw new Error(".env no encontrado y MESHY_API_KEY no está en el entorno.");
+    throw new Error(".env no encontrado y faltan MESHY_API_KEY_2 y MESHY_API_KEY.");
   }
   for (const line of text.split("\n")) {
     const trimmed = line.trim();
@@ -83,7 +84,7 @@ async function meshyFetch<T>(url: string, options: RequestInit = {}): Promise<T>
   return body as T;
 }
 
-async function createPreviewTask(prompt: string): Promise<string> {
+async function createPreviewTask(prompt: string, targetPolycount: number): Promise<string> {
   const body = await meshyFetch<{ result: string }>(TEXT_TO_3D_BASE, {
     method: "POST",
     body: JSON.stringify({
@@ -91,7 +92,7 @@ async function createPreviewTask(prompt: string): Promise<string> {
       prompt,
       ai_model: "latest",
       topology: "triangle",
-      target_polycount: 10000,
+      target_polycount: targetPolycount,
       should_remesh: true,
       target_formats: ["glb"],
     }),
@@ -152,7 +153,7 @@ async function generateOne(entry: AssetEntry, rig: boolean): Promise<void> {
   console.log(`Prompt: ${entry.prompt}`);
 
   console.log("Creando preview...");
-  const previewId = await createPreviewTask(entry.prompt);
+  const previewId = await createPreviewTask(entry.prompt, entry.targetPolycount ?? 10000);
   console.log(`Preview task: ${previewId}`);
   await pollTask(TEXT_TO_3D_BASE, previewId);
 

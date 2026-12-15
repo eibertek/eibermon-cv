@@ -86,7 +86,7 @@ function Model({ url, playing = true, tint }: { url: string; playing?: boolean; 
   return <primitive ref={groupRef} object={object} />;
 }
 
-class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+export class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {

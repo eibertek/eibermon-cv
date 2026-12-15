@@ -1,8 +1,39 @@
-import { useRef } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Group } from "three";
+import { useGLTF } from "@react-three/drei";
+import { ModelBoundary } from "../three/Asset";
+import { Box3, Group, Vector3 } from "three";
 import type { Run } from "@/game/world/movement";
 import { height } from "@/game/world/terrain";
+
+const models = ["world-lumiri", "world-brumel", "world-vertalo"];
+
+function CreatureModel({ i }: { i: number }) {
+  const { scene } = useGLTF("/models/" + models[i] + ".glb", false);
+  const model = useMemo(() => {
+    const copy = scene.clone();
+    const bounds = new Box3().setFromObject(copy);
+    copy.position.sub(bounds.getCenter(new Vector3()));
+    const group = new Group();
+    group.add(copy);
+    group.scale.setScalar((i === 0 ? 1.45 : 1.22) / (bounds.max.y - bounds.min.y));
+    return group;
+  }, [scene, i]);
+  return (
+    <group>
+      <primitive object={model} />
+      {/* Vértalo's crystal cavity needs a readable expression at mobile scale. */}
+      {i === 2 && [-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.078, 0.035, 0.18]}
+          rotation-z={side * 0.32} scale={[0.052, 0.021, 0.022]}>
+          <sphereGeometry args={[1, 10, 6]} />
+          <meshBasicMaterial color="#fffaca" />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function Creature({ p, i }: { p: Run; i: number }) {
   const ref = useRef<Group>(null!),
     a = p.animals[i];
@@ -22,11 +53,24 @@ export function Creature({ p, i }: { p: Run; i: number }) {
     );
     ref.current.rotation.set(a.awake ? -0.12 : 0, a.angle, bob * 0.1);
   });
+  const fallback = <CreatureShape i={i} color={a.color} />;
   return (
     <group ref={ref}>
+      <ModelBoundary fallback={fallback}>
+        <Suspense fallback={fallback}>
+          <CreatureModel i={i} />
+        </Suspense>
+      </ModelBoundary>
+    </group>
+  );
+}
+
+function CreatureShape({ i, color }: { i: number; color: string }) {
+  return (
+    <group>
       <mesh scale={[0.53, i === 1 ? 0.39 : 0.64, 0.46]}>
         <icosahedronGeometry args={[1, i === 2 ? 0 : 2]} />
-        <meshToonMaterial color={a.color} />
+        <meshToonMaterial color={color} />
       </mesh>
       <mesh position={[0, 0, 0.34]} scale={[0.415, 0.282, 0.205]}>
         <sphereGeometry args={[1, 14, 9]} />

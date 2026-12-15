@@ -1,3 +1,4 @@
+import { Valley } from "./Valley";
 import { Terrain } from "./Terrain";
 import { boom } from "@/game/world/terrain";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -36,11 +37,16 @@ function Controller({ p }: { p: Run }) {
   });
   return (
     <group ref={actor}>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.042}>
+        <circleGeometry args={[0.42, 24]} />
+        <meshBasicMaterial color="#462541" transparent opacity={0.26} />
+      </mesh>
       <Asset id="player-female" playing={walking} />
     </group>
   );
 }
 export default function World() {
+  const [low, setLow] = useState(() => matchMedia("(pointer:coarse)").matches);
   const [p] = useState(createRun);
   const drag = useRef<number | null>(null);
   useEffect(() => {
@@ -88,15 +94,29 @@ export default function World() {
           }
         }}
       >
-        <Canvas camera={{ fov: 55, near: 0.06, far: 240 }} dpr={1}>
+        <Canvas
+          camera={{ fov: 55, near: 0.06, far: 240 }}
+          dpr={low ? 1 : [1, 1.6]}
+        >
           <color attach="background" args={["#ffdbbe"]} />
-          <hemisphereLight intensity={2} />
-          <directionalLight position={[4, 8, 4]} intensity={1.6} />
+          <hemisphereLight args={["#fff3ea", "#e1beff", 1.63]} />
+          <directionalLight
+            position={[8, 6, -4]}
+            color="#ffe3b6"
+            intensity={2.35}
+          />
           <Controller p={p} />
-          <Terrain />
+          <Terrain p={p} />
+          <Valley p={p} low={low} />
         </Canvas>
       </div>
       <Stick input={p} />
+      <button
+        style={{ position: "absolute", right: 14, top: 14 }}
+        onClick={() => setLow(!low)}
+      >
+        ◈ {low ? "Eco" : "HD"}
+      </button>
       <button className="jump touch-only" onPointerDown={() => (p.jump = true)}>
         ↑
       </button>

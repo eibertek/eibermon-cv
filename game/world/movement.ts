@@ -7,7 +7,7 @@ export function createRun() {
     y: height(0, 26),
     vy: 0,
     yaw: 0,
-    pitch: 0.22,
+    pitch: 0.13,
     distance: 4.3,
     heading: Math.PI,
     joyX: 0,

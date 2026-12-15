@@ -6,7 +6,7 @@ export function height(x: number, z: number) {
   const hill = (a: number, b: number, w: number) =>
     Math.exp(-((x - a) ** 2 + (z - b) ** 2) / w);
   return (
-    (1.25 +
+    (2.25 +
       5 * hill(2, -22, 300) +
       4 * hill(-36, 19, 450) +
       2 * Math.sin(x * 0.09) * Math.cos(z * 0.105) +
@@ -39,6 +39,7 @@ export const grove = Array.from({ length: 420 }, (_, i) => {
   ({ x, z }) =>
     lake(x, z) > 1.12 &&
     path(x, z) > 4 &&
+    !(x > 0 && x < 16 && z > 0 && z < 30) &&
     Math.hypot(x + 18, z) > 17 &&
     Math.hypot(x - 1, z + 23) > 6 &&
     Math.hypot(x + 9, z - 19) > 4,

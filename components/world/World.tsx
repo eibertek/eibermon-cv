@@ -1,3 +1,5 @@
+import { Terrain } from "./Terrain";
+import { boom } from "@/game/world/terrain";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { Group } from "three";
@@ -15,6 +17,10 @@ function Controller({ p }: { p: Run }) {
     if (walking !== p.moving) walk(p.moving);
     actor.current.position.set(p.x, p.y, p.z);
     actor.current.rotation.y = p.heading;
+    p.distance = Math.min(
+      p.distance + dt * 6,
+      boom(p.x, p.y, p.z, p.yaw, p.pitch),
+    );
     const s = Math.sin(p.yaw),
       c = Math.cos(p.yaw),
       d = p.distance * Math.cos(p.pitch);
@@ -87,7 +93,7 @@ export default function World() {
           <hemisphereLight intensity={2} />
           <directionalLight position={[4, 8, 4]} intensity={1.6} />
           <Controller p={p} />
-          <gridHelper args={[150, 150]} />
+          <Terrain />
         </Canvas>
       </div>
       <Stick input={p} />

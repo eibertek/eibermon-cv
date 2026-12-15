@@ -1,9 +1,10 @@
+import { height, blocked } from "./terrain";
 import { dampAngle } from "../math";
 export function createRun() {
   return {
     x: 0,
     z: 26,
-    y: 0,
+    y: height(0, 26),
     vy: 0,
     yaw: 0,
     pitch: 0.22,
@@ -33,14 +34,16 @@ export function move(p: Run, dt: number) {
       dt) /
     Math.max(1, len);
   p.moving = len > 0.05;
+  const grounded = p.y <= height(p.x, p.z) + 0.001;
   if (p.moving) {
     p.heading = dampAngle(p.heading, Math.atan2(dx, dz), 16, dt);
-    p.x += dx * speed;
-    p.z += dz * speed;
+    if (!blocked(p.x + dx * speed, p.z, p.y)) p.x += dx * speed;
+    if (!blocked(p.x, p.z + dz * speed, p.y)) p.z += dz * speed;
   }
-  if (p.jump && p.y <= 0) p.vy = 7;
+  if (p.jump && grounded) p.vy = 7;
   p.jump = false;
   p.vy -= 18 * dt;
-  p.y = Math.max(0, p.y + p.vy * dt);
-  if (!p.y) p.vy = 0;
+  const floor = height(p.x, p.z);
+  p.y = grounded && p.vy < 0 ? floor : Math.max(floor, p.y + p.vy * dt);
+  if (p.y === floor) p.vy = 0;
 }

@@ -37,6 +37,7 @@ export type AssetEntry = {
   /** Ruta relativa a /public, ej: "models/tree.glb" */
   file: string;
   /** Prompt para regenerarlo en Meshy */
+  targetPolycount?: number;
   prompt: string;
   source: AssetSource;
   license: string;
@@ -194,7 +195,40 @@ const npcAssets: AssetEntry[] = cv.jobs.map((job, index) => ({
   maxKB: 2500,
 }));
 
-export const allAssets: AssetEntry[] = [...staticAssets, ...skillAssets, ...buildingAssets, ...npcAssets];
+// Separate export name keeps regeneration isolated from the original game.
+export const cityJordan: AssetEntry = {
+  id: "world-jordan",
+  file: fileFor("world-jordan"),
+  prompt: [
+    "Original full-body adult character for a pastel anime 3D game, expressive low-poly silhouette.",
+    "Friendly product lead, short swept dark hair, round glasses, cropped plum blazer over a cream shirt,",
+    "teal lanyard, terracotta trousers and sneakers. Relaxed standing pose with one hand raised in greeting.",
+    "Soft flat colors, clear face, facing forward, feet apart, no base, lettering, logos or scenery.",
+  ].join(" "),
+  source: "meshy",
+  license: MESHY_LICENSE,
+  fallback: { shape: "capsule", color: "#9076ae", size: [0.8, 1.7, 0.8] },
+  maxKB: 2500,
+};
+
+const creatureStyle = "Original stylized low-poly creature, soft cel shading, sunset pastel palette, readable silhouette at phone size, flat colors, one 512px texture, under 3000 triangles. Single subject, neutral pose, no base, scenery, text, brands or accessories.";
+
+const worldCreatures: AssetEntry[] = [
+  ["world-lumiri", "#18b7b0", "Curious floating turquoise spindle seed, paired long folded saffron cotyledons reaching upwards, two tiny hanging pollen lights, recessed indigo oval with two cream light slits, no limbs."],
+  ["world-brumel", "#75aa48", "Timid walking moss shelter, overlapping chartreuse cushion lobes like a shaggy canopy, two thin forked root stilts, shadowy opening with small vertical luminous eyes, crouched silhouette."],
+  ["world-vertalo", "#966dda", "Defiant upright amethyst geode balanced on a single facet, two flared terracotta shale plates standing high at the sides, angular black cavity with a pair of narrow pale luminescent inclusions."],
+].map(([id, color, description]): AssetEntry => ({
+  id,
+  file: fileFor(id),
+  prompt: description + " " + creatureStyle,
+  targetPolycount: 2800,
+  source: "meshy",
+  license: MESHY_LICENSE,
+  fallback: { shape: "sphere", color, size: [1, 1, 1] },
+  maxKB: 500,
+}));
+
+export const allAssets: AssetEntry[] = [...staticAssets, ...skillAssets, ...buildingAssets, ...npcAssets, cityJordan, ...worldCreatures];
 
 export const manifest: Record<string, AssetEntry> = Object.fromEntries(allAssets.map((a) => [a.id, a]));
 

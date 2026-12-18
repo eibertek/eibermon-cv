@@ -13,3 +13,6 @@ next-env.d.ts
 models-src/
 .vercel
 .env*
+
+/test-results/
+/playwright-report/

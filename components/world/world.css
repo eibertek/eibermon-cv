@@ -1,0 +1,245 @@
+.valley {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  background: #ffdbbe;
+  color: #fff;
+  font: 600 14px system-ui;
+}
+.valley button {
+  border: 1px solid #ffffff80;
+  border-radius: 40px;
+  padding: 10px 15px;
+  background: #30374ddd;
+  color: inherit;
+  font: inherit;
+  touch-action: none;
+  cursor: pointer;
+}
+.valley .jump {
+  position: absolute;
+  bottom: 26px;
+  right: 20px;
+  font-size: 25px;
+  width: 62px;
+  height: 62px;
+}
+.valley header,
+.valley section div,
+.valley aside {
+  background: #292939ce;
+  box-shadow: 0 5px 22px #41304420;
+  padding: 10px 17px;
+  border-radius: 18px;
+  pointer-events: none;
+}
+.valley header,
+.valley section,
+.valley aside,
+.valley .lang {
+  position: absolute;
+}
+.valley header {
+  left: 15px;
+  top: 14px;
+  line-height: 1.5;
+}
+.valley header small {
+  color: #ffe6af;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  font-size: 10px;
+}
+.valley .lang {
+  top: 14px;
+  right: 103px;
+}
+.valley section,
+.valley aside {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+}
+.valley section {
+  bottom: 64px;
+  display: grid;
+  gap: 6px;
+}
+.valley section div {
+  font-weight: 400;
+  font-size: 13px;
+}
+.valley section button {
+  color: #382f42;
+  background: #ffe4a3;
+  padding: 13px 20px;
+  box-shadow: 0 3px #b6745f;
+}
+.valley section button:disabled {
+  background: #c5e9d8;
+}
+.valley aside {
+  bottom: 12px;
+  font-size: 12px;
+}
+@media (pointer: coarse), (max-width: 660px) {
+  .valley aside {
+    display: none;
+  }
+  .valley section {
+    bottom: 155px;
+  }
+  .valley header {
+    padding: 8px 12px;
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .valley section {
+    bottom: 14px;
+  }
+}
+.valley article,
+.valley .bonds {
+  position: absolute;
+  top: 106px;
+  left: 16px;
+  pointer-events: none;
+  color: white;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.valley article,
+.valley .bonds div {
+  background: #292939dd;
+  border-radius: 18px;
+  padding: 9px 14px;
+  margin-bottom: 4px;
+}
+.valley article {
+  width: min(335px, 90vw);
+  white-space: normal;
+}
+.valley article p {
+  margin: 6px 0;
+}
+.valley article strong {
+  display: block;
+  font-size: 18px;
+}
+.valley article small {
+  color: #ffe4a3;
+}
+.valley .bonds div {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+@media (max-height: 500px) {
+  .valley article {
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 39vw;
+    font-size: 11px;
+  }
+  .valley .bonds {
+    display: none;
+  }
+}
+@media (max-width: 450px) {
+  .valley .joystick {
+    height: 106px;
+    width: 106px;
+  }
+}
+.valley .bearing {
+  color: #c5f3e1;
+  font-size: 12px;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .valley section {
+    transform: none;
+    right: 16px;
+    left: auto;
+    bottom: 99px;
+    min-width: 139px;
+  }
+  .valley section button {
+    padding: 13px 14px;
+  }
+  .valley section div {
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+}
+@media (pointer: coarse) {
+  .valley .key-hint {
+    display: none;
+  }
+}
+.valley .ambience {
+  position: absolute;
+  top: 14px;
+  right: 166px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 42px;
+  height: 42px;
+}
+.valley .ambience[aria-pressed="true"] {
+  color: #30374d;
+  background: #c5f3e1;
+}
+@media (max-width: 400px) {
+  .valley .ambience {
+    top: 62px;
+    right: 14px;
+  }
+}
+.valley:has(.combat) > button { display: none; }
+.valley section.combat {
+  inset: 0;
+  transform: none;
+  display: block;
+  pointer-events: none;
+}
+.valley .combat button { position: absolute; pointer-events: auto; }
+.valley .combat .goal {
+  margin: 22px auto 12px;
+  width: max-content;
+  padding: 10px 28px;
+  background: #212638eb;
+}
+.combat .goal small { color: #ffd79d; font-size: 14px; }
+.combat .goal strong { display: block; font-size: 24px; }
+.combat output:not(:empty) {
+  display: inline-block;
+  background: #203743eb;
+  padding: 9px 16px;
+  border-radius: 22px;
+  color: #adffe4;
+  font-size: 16px;
+}
+.valley section .skip { background: #212638e8; color: white; box-shadow: none; }
+.combat .skip { bottom: 177px; right: 20px; }
+.valley .combat .timing {
+  bottom: 28px;
+  right: 28px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  font-size: 18px;
+  background: #555c68;
+  color: white;
+  box-shadow: 0 4px 0 #323644;
+}
+.valley .timing[data-active=true] {
+  background: #88ffe0;
+  color: #143744;
+  box-shadow: 0 0 30px 6px #6bffdb, inset 0 0 0 8px #22796f;
+}
+.timing svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.timing circle { fill: none; stroke: #fffbd0; stroke-width: 5; }
